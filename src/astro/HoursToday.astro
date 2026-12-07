@@ -1,0 +1,41 @@
+---
+/**
+ * Block „Heutige Öffnungszeiten“ und Komponente <HeuteGeoeffnet />. Cachefest: Der Server rendert den
+ * heutigen Stand, das Skript rechnet im Browser in der Zeitzone der Website nach (engine/live.ts).
+ */
+import { nowInZone } from "../engine/hours";
+import { LIVE_SCRIPT, liveData } from "../engine/live";
+import { getFirmendaten } from "./data";
+
+interface Opts {
+	prefix?: string;
+	closed_text?: string;
+}
+interface Props extends Opts {
+	node?: Opts;
+}
+
+const o: Opts = Astro.props.node ?? Astro.props;
+const fd = await getFirmendaten(Astro);
+const h = fd.content?.hours ?? null;
+const today = h ? fd.today() : null;
+const prefix = String(o.prefix ?? "").trim().slice(0, 80);
+const closedText = String(o.closed_text ?? "").trim().slice(0, 80) || (h?.closedLabel ?? "geschlossen");
+const live = h ? liveData(h, nowInZone(fd.timeZone).date) : null;
+---
+
+{h && today && live && (
+	<>
+		<span
+			class:list={["undt-hours-today", { "undt-hours-today--closed": today.closed }]}
+			data-undt-live="today"
+			data-tz={fd.timeZone}
+			data-week={live.week}
+			data-special={live.special}
+			data-prefix={prefix}
+			data-closed-text={closedText}
+			data-suffix={h.suffix}
+		>{prefix && `${prefix} `}{today.closed ? closedText : today.text}{today.special && today.note && (<> <span class="undt-hours-today__note">({today.note})</span></>)}</span>
+		<script is:inline set:html={LIVE_SCRIPT} />
+	</>
+)}

@@ -1,0 +1,21 @@
+---
+/**
+ * Block „Infobanner“ und Komponente <Infobanner />. Nur wenn „Automatisch am Seitenanfang“ aus ist,
+ * sonst kommt das Banner schon über page:fragments. Markup aus engine/banner.ts (alles escapt).
+ */
+import { BANNER_CSS, BANNER_SCRIPT, bannerHtml } from "../engine/banner";
+import { nowInZone } from "../engine/hours";
+import { getFirmendaten } from "./data";
+
+const fd = await getFirmendaten(Astro);
+const b = fd.content?.banner ?? null;
+const html = b && !b.auto ? bannerHtml(b, { today: nowInZone(fd.timeZone).date, timeZone: fd.timeZone }) : "";
+---
+
+{html && (
+	<>
+		<Fragment set:html={`<style>${BANNER_CSS}</style>${html}`} />
+		<script is:inline set:html={BANNER_SCRIPT} />
+	</>
+)}
+{!html && fd.editing && b?.auto && <p class="undt-hint">Infobanner: erscheint automatisch am Seitenanfang. Diesen Baustein brauchst du nur, wenn „Automatisch am Seitenanfang“ aus ist.</p>}

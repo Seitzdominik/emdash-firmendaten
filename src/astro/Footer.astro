@@ -1,0 +1,29 @@
+---
+/** Block „Footer mit Rechtslinks“ und Komponente <FirmendatenFooter />. */
+import LegalLinks from "./LegalLinks.astro";
+import { getFirmendaten } from "./data";
+import "./undt.css";
+
+interface Opts {
+	address?: boolean;
+	legal?: boolean;
+	copyright?: boolean;
+}
+interface Props extends Opts {
+	node?: Opts;
+}
+
+const opts: Opts = Astro.props.node ?? Astro.props;
+const fd = await getFirmendaten(Astro);
+const footer = fd.snapshot?.footer;
+const show = (v: boolean | undefined) => v !== false;
+const year = new Date().getFullYear();
+---
+
+{footer && (
+	<div class="undt-block undt-footer">
+		{show(opts.address) && footer.address && <p class="undt-footer__address">{footer.address}</p>}
+		{show(opts.legal) && <LegalLinks />}
+		{show(opts.copyright) && footer.company && <p class="undt-footer__copyright">© {year} {footer.company}</p>}
+	</div>
+)}

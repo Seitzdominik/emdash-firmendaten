@@ -1,0 +1,56 @@
+# emdash-firmendaten
+
+Firmendaten für [EmDash](https://github.com/emdash-cms/emdash): alle Unternehmensangaben an einer Stelle,
+gepflegt im Admin oder über Claude (MCP), ausgegeben überall auf der Website.
+
+- **Pflichtangaben** fürs Impressum je Rechtsform (§ 5 DDG, § 18 MStV, § 36 VSBG), mit Prüfung, was fehlt
+- **Öffnungszeiten**, **Preise & Leistungen**, **Social Media**, **FAQ**, **Infobanner**
+- **Platzhalter** `{undt.phone}` in Seiten, Beiträgen, Titeln und SEO-Angaben, Bedingungen `[wenn:…]`
+- **Blöcke** im Editor (Slash-Menü „Firmendaten“) und **Astro-Komponenten** für eigene Vorlagen
+- **JSON-LD** `/#organization` mit Anschrift, Kontakt, Öffnungszeiten und Profilen
+- **Rechtsseiten-Prüfung**, **Sicherung und Import** (auch aus dem WordPress-Plugin „Unternehmensdaten“)
+- Oberfläche auf Deutsch, Speichern mit Revision und Konfliktschutz, kein öffentlicher Endpunkt
+
+Das ist der EmDash-Port des WordPress-Plugins „Unternehmensdaten“. Die Schlüssel der Angaben sind dieselben.
+
+## Einbau
+
+```bash
+npm install github:Seitzdominik/emdash-firmendaten#v0.1.0
+```
+
+```js
+// astro.config.mjs
+import { firmendaten } from "emdash-firmendaten";
+emdash({ plugins: [firmendaten()] });
+```
+
+Vorlagen, Admin, MCP und der Umstieg vom Baustein „stammdaten-recht“: siehe [EINBAU.md](EINBAU.md).
+
+## Aufbau
+
+| Export | Inhalt |
+|---|---|
+| `emdash-firmendaten` | Descriptor `firmendaten()` für `astro.config.mjs` |
+| `emdash-firmendaten/plugin` | Plugin im Worker: Routen, Hooks (`page:metadata`, `page:fragments`), MCP |
+| `emdash-firmendaten/admin` | Admin-Seite (React) |
+| `emdash-firmendaten/astro` | `getFirmendaten(Astro)`, `<FirmendatenText>`, Komponenten, Blöcke |
+| `emdash-firmendaten/legacy` | Übergang für alte Platzhalter der Collection `stammdaten` |
+
+Fähigkeiten: `hooks.page-fragments:register` (Infobanner), `content:read` und `schema:read` (Prüfung der
+Rechtsseiten). Kein Schreibzugriff auf Inhalte.
+
+## Entwicklung
+
+```bash
+npm install
+npm test
+npm run typecheck
+```
+
+Berufe und Kammern stehen in `data/berufe.json`. `npm run berufe` erzeugt daraus
+`src/engine/berufe.data.ts`, `npm run berufe:check` prüft, ob beide zusammenpassen.
+
+## Lizenz
+
+GPL-2.0-or-later, wie das WordPress-Plugin.

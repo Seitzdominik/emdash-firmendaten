@@ -1,0 +1,37 @@
+---
+/** Block „Anschrift“ (Slash-Menü) und Komponente <Address /> für Vorlagen. */
+import { getFirmendaten } from "./data";
+import "./undt.css";
+
+interface Opts {
+	inline?: boolean;
+	name?: boolean;
+	separator?: string;
+}
+interface Props extends Opts {
+	node?: Opts;
+}
+
+const opts: Opts = Astro.props.node ?? Astro.props;
+const inline = opts.inline === true;
+const showName = opts.name !== false;
+const separator = typeof opts.separator === "string" ? opts.separator.slice(0, 10) : " · ";
+const fd = await getFirmendaten(Astro);
+
+const locality = [fd.get("postal_code"), fd.get("city")].filter(Boolean).join(" ");
+const lines = inline
+	? [showName ? fd.get("company_name") : "", fd.get("street"), locality].filter(Boolean)
+	: [
+			...(showName ? [fd.get("company_name"), fd.get("owner_name")] : []),
+			fd.get("address_addition"),
+			fd.get("street"),
+			locality,
+			fd.get("country"),
+		].filter(Boolean);
+---
+
+{lines.length > 0 && (
+	<address class:list={["undt-address", { "undt-address--inline": inline }]}>
+		{inline ? lines.join(separator) : lines.map((line, i) => (<>{i > 0 && <br />}{line}</>))}
+	</address>
+)}

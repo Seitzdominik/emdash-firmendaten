@@ -1,0 +1,20 @@
+---
+/** Block „Impressum“ (Slash-Menü) und Komponente <Impressum /> für Vorlagen. */
+import Blocks from "./Blocks.astro";
+import { getFirmendaten } from "./data";
+
+interface Props {
+	node?: { heading_level?: string | number };
+	heading_level?: string | number;
+}
+
+const opts = Astro.props.node ?? Astro.props;
+const fd = await getFirmendaten(Astro);
+const blocks = fd.snapshot?.imprint ?? [];
+---
+
+{blocks.length > 0 && (
+	<div class="undt-block undt-imprint">
+		<Blocks blocks={blocks} level={Number(opts.heading_level ?? 2)} />
+	</div>
+)}

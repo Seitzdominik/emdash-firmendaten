@@ -1,0 +1,30 @@
+---
+/**
+ * Block „Datenschutz-Baustein“ und Komponente <Datenschutz name="controller" />.
+ * Liefert die Angaben für die Datenschutzerklärung, keinen Volltext (der gehört in die Hand einer Rechtsberatung).
+ */
+import Blocks from "./Blocks.astro";
+import { getFirmendaten } from "./data";
+
+type Name = "controller" | "dpo" | "authority";
+interface Opts {
+	name?: Name;
+	heading_level?: string | number;
+	bare?: boolean;
+}
+interface Props extends Opts {
+	node?: Opts;
+}
+
+const opts: Opts = Astro.props.node ?? Astro.props;
+const name: Name = opts.name === "dpo" || opts.name === "authority" ? opts.name : "controller";
+const fd = await getFirmendaten(Astro);
+const section = fd.snapshot?.privacy[name] ?? null;
+const blocks = section ? [...(opts.bare ? [] : [{ t: "h" as const, text: section.title }]), ...section.body] : [];
+---
+
+{blocks.length > 0 && (
+	<div class="undt-block undt-privacy-block">
+		<Blocks blocks={blocks} level={Number(opts.heading_level ?? 3)} />
+	</div>
+)}

@@ -1,0 +1,63 @@
+---
+/**
+ * Block „Social Media“ und Komponente <SocialMedia />. Symbole aus engine/icons.ts (eigene Liniensymbole
+ * in currentColor), Namen abschaltbar. Jeder Link trägt data-platform, damit eine Vorlage eigene Symbole
+ * setzen kann.
+ */
+import { ICON_SVG_ATTRS, platformIcon } from "../engine/icons";
+import { getFirmendaten } from "./data";
+import "./undt.css";
+
+interface Opts {
+	label?: string;
+	layout?: string;
+}
+interface Props extends Opts {
+	node?: Opts;
+}
+
+const o: Opts = Astro.props.node ?? Astro.props;
+const fd = await getFirmendaten(Astro);
+const s = fd.content?.social ?? null;
+const label = String(o.label ?? "").trim().slice(0, 80) || "Social Media";
+const layout = o.layout === "list" || o.layout === "row" ? o.layout : (s?.layout ?? "list");
+const safe = (url: string) => /^https?:\/\//i.test(url);
+const items = s ? s.items.filter((i) => safe(i.url)) : [];
+const icons = s?.icons === true;
+const labels = s?.labels !== false || !icons;
+const nameOf = (text: string) => (s?.newTab ? `${text} (öffnet in neuem Tab)` : !labels ? text : undefined);
+---
+
+{s && items.length > 0 && (
+	<nav class:list={["undt-block undt-social", { "undt-social--icons": icons && labels, "undt-social--icons-only": icons && !labels }]} aria-label={label}>
+		<ul class:list={["undt-social__list", layout === "row" ? "undt-inline-list" : "undt-stack-list"]}>
+			{items.map((it) => (
+				<li class="undt-social__item">
+					<a
+						class={`undt-social__link undt-social__link--${it.platform}`}
+						data-platform={it.platform}
+						href={it.url}
+						rel={s.rel || undefined}
+						target={s.newTab ? "_blank" : undefined}
+						aria-label={nameOf(it.label)}
+					>
+						{icons && (
+							<span class="undt-social__icon">
+								<svg {...ICON_SVG_ATTRS}>
+									{platformIcon(it.platform).map(([tag, attrs]) => {
+										const Tag = tag;
+										return <Tag {...attrs} />;
+									})}
+								</svg>
+							</span>
+						)}
+						{labels && <span class="undt-social__label">{it.label}</span>}
+						{s.arrow && (
+							<svg class="undt-social__external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9" /></svg>
+						)}
+					</a>
+				</li>
+			))}
+		</ul>
+	</nav>
+)}

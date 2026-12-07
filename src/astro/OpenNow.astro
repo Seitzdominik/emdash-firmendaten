@@ -1,0 +1,37 @@
+---
+/** Block „Jetzt geöffnet“ und Komponente <JetztGeoeffnet />. Cachefest wie HoursToday.astro. */
+import { nowInZone } from "../engine/hours";
+import { LIVE_SCRIPT, liveData } from "../engine/live";
+import { getFirmendaten } from "./data";
+
+interface Opts {
+	open_text?: string;
+	closed_text?: string;
+}
+interface Props extends Opts {
+	node?: Opts;
+}
+
+const o: Opts = Astro.props.node ?? Astro.props;
+const fd = await getFirmendaten(Astro);
+const h = fd.content?.hours ?? null;
+const openText = String(o.open_text ?? "").trim().slice(0, 80) || "Jetzt geöffnet";
+const closedText = String(o.closed_text ?? "").trim().slice(0, 80) || "Zurzeit geschlossen";
+const open = h ? fd.isOpen() : false;
+const live = h ? liveData(h, nowInZone(fd.timeZone).date) : null;
+---
+
+{h && live && (
+	<>
+		<span
+			class:list={["undt-open", open ? "undt-open--yes" : "undt-open--no"]}
+			data-undt-live="open"
+			data-tz={fd.timeZone}
+			data-week={live.week}
+			data-special={live.special}
+			data-open-text={openText}
+			data-closed-text={closedText}
+		>{open ? openText : closedText}</span>
+		<script is:inline set:html={LIVE_SCRIPT} />
+	</>
+)}

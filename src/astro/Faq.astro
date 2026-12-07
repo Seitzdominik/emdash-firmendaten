@@ -1,0 +1,58 @@
+---
+/**
+ * Block „FAQ“ und Komponente <FAQ />. Mit eingeschalteter Auszeichnung gibt der Baustein die
+ * FAQPage gleich mit aus, außer auf der Zielseite: Dort kommt sie schon über page:metadata.
+ */
+import { faqEntities, faqTargetMatches } from "../engine/content";
+import { getFirmendaten } from "./data";
+import Paragraphs from "./Paragraphs.astro";
+import "./undt.css";
+
+interface Opts {
+	heading_level?: number | string;
+	group?: string;
+	style?: string;
+}
+interface Props extends Opts {
+	node?: Opts;
+}
+
+const o: Opts = Astro.props.node ?? Astro.props;
+const fd = await getFirmendaten(Astro);
+const faq = fd.content?.faq ?? null;
+const H = `h${Math.min(6, Math.max(2, Math.trunc(Number(o.heading_level ?? 2)) || 2))}` as "h2";
+const groups = faq ? fd.query("faq", { group: typeof o.group === "string" ? o.group : "" }).map((g) => ({ ...g, items: g.items.filter((i) => i.question.trim()) })).filter((g) => g.items.length) : [];
+const style = o.style === "details" || o.style === "dl" ? o.style : (faq?.style ?? "details");
+const path = Astro.url.pathname.replace(/\/+$/, "") || "/";
+const entities = faq && faq.schemaPage !== null && !faqTargetMatches(faq.schemaPage, path) ? faqEntities({ ...faq, groups }) : [];
+const ld = entities.length ? JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: entities }).replace(/</g, "\\u003c") : "";
+const firstQuestion = groups[0]?.items[0];
+---
+
+{faq && groups.length > 0 && (
+	<div class="undt-block undt-faq">
+		{groups.map((g) => (
+			<>
+				{g.name && <H class="undt-block__title">{g.name}</H>}
+				{style === "dl" ? (
+					<dl class="undt-faq__list">
+						{g.items.map((it) => (
+							<div class="undt-faq__row">
+								<dt>{it.question}</dt>
+								<dd><Paragraphs text={it.answer} /></dd>
+							</div>
+						))}
+					</dl>
+				) : (
+					g.items.map((it) => (
+						<details class="undt-faq__item" open={faq.openFirst && it === firstQuestion}>
+							<summary class="undt-faq__question">{it.question}</summary>
+							<div class="undt-faq__answer"><Paragraphs text={it.answer} /></div>
+						</details>
+					))
+				)}
+			</>
+		))}
+		{ld && <script type="application/ld+json" is:inline set:html={ld} />}
+	</div>
+)}

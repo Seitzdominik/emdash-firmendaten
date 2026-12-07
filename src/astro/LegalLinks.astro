@@ -1,0 +1,24 @@
+---
+/** Block „Rechtslinks“ und Komponente <Rechtslinks />: Navigation zu den verknüpften Rechtsseiten. */
+import { getFirmendaten } from "./data";
+import "./undt.css";
+
+interface Opts {
+	stack?: boolean;
+}
+interface Props extends Opts {
+	node?: Opts;
+}
+
+const opts: Opts = Astro.props.node ?? Astro.props;
+const fd = await getFirmendaten(Astro);
+const links = fd.snapshot?.footer.legal ?? [];
+---
+
+{links.length > 0 && (
+	<nav class="undt-footer__nav" aria-label="Rechtliche Hinweise">
+		<ul class={opts.stack ? "undt-stack-list" : "undt-inline-list"}>
+			{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+		</ul>
+	</nav>
+)}

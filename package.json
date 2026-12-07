@@ -1,0 +1,57 @@
+{
+  "name": "emdash-firmendaten",
+  "version": "0.1.0",
+  "description": "Firmendaten für EmDash: Pflichtangaben fürs Impressum, Öffnungszeiten, Preise, Social Media, FAQ, Infobanner und JSON-LD an einer Stelle, mit Platzhaltern {undt.key} im ganzen Inhalt.",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./plugin": "./src/plugin.ts",
+    "./admin": "./src/admin/index.tsx",
+    "./astro": "./src/astro/index.ts",
+    "./legacy": "./src/legacy.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "!src/**/__tests__",
+    "EINBAU.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "berufe": "node scripts/build-berufe.mjs",
+    "berufe:check": "node scripts/build-berufe.mjs --check",
+    "typecheck": "tsc -p ."
+  },
+  "keywords": [
+    "emdash",
+    "emdash-plugin",
+    "impressum",
+    "firmendaten",
+    "oeffnungszeiten",
+    "json-ld"
+  ],
+  "author": "Seitz Dominik Visuals",
+  "license": "GPL-2.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Seitzdominik/emdash-firmendaten.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "peerDependencies": {
+    "astro": ">=7.0.0",
+    "emdash": ">=1.7.0 <2",
+    "react": "^19.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
+}

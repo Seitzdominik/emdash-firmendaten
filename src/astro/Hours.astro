@@ -1,0 +1,66 @@
+---
+/** Block „Öffnungszeiten“ und Komponente <Oeffnungszeiten />: Woche, Hinweis, abweichende Zeiten. */
+import { nowInZone, upcomingSpecial } from "../engine/hours";
+import { getFirmendaten } from "./data";
+import Paragraphs from "./Paragraphs.astro";
+import "./undt.css";
+
+interface Opts {
+	heading_level?: number | string;
+	short?: boolean;
+	group?: boolean;
+	special?: boolean;
+	note?: boolean;
+}
+interface Props extends Opts {
+	node?: Opts;
+}
+
+const o: Opts = Astro.props.node ?? Astro.props;
+const fd = await getFirmendaten(Astro);
+const h = fd.content?.hours ?? null;
+const H = `h${Math.min(6, Math.max(2, Math.trunc(Number(o.heading_level ?? 3)) || 3))}` as "h3";
+const rows = h ? (o.group === false ? h.perDay : h.grouped) : [];
+const short = o.short !== false;
+const special = h && o.special !== false ? upcomingSpecial(h.specialOut, nowInZone(fd.timeZone).date) : [];
+const note = h && o.note !== false ? h.note : "";
+---
+
+{h && (rows.length > 0 || special.length > 0) && (
+	<div class="undt-block undt-hours">
+		{rows.length > 0 && (
+			<table class="undt-hours__table">
+				<tbody>
+					{rows.map((r) => {
+						const closed = r.closed || r.times.length === 0;
+						return (
+							<tr class:list={["undt-hours__row", { "undt-hours__row--closed": closed }]}>
+								<th scope="row"><span class="undt-hours__label">{short ? r.short : r.long}</span></th>
+								<td>{closed ? h.closedLabel : r.times.map((t, i) => (<>{i > 0 && <br />}{t}</>))}</td>
+							</tr>
+						);
+					})}
+				</tbody>
+			</table>
+		)}
+		{note && <div class="undt-hours__note"><Paragraphs text={note} /></div>}
+		{special.length > 0 && (
+			<>
+				<H class="undt-block__title">Abweichende Öffnungszeiten</H>
+				<table class="undt-hours__table undt-hours__table--special">
+					<tbody>
+						{special.map((s) => (
+							<tr class:list={["undt-hours__row", { "undt-hours__row--closed": s.closed }]}>
+								<th scope="row">
+									<span class="undt-hours__label"><time datetime={s.date}>{s.label}</time></span>
+									{s.note && <span class="undt-hours__occasion">{s.note}</span>}
+								</th>
+								<td>{s.closed ? h.closedLabel : s.time}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</>
+		)}
+	</div>
+)}

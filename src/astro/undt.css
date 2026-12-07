@@ -1,0 +1,58 @@
+/*
+ * Strukturelles CSS der Bausteine (wie UNDT_Render::css im WP-Plugin).
+ * Bewusst ohne Schriften, Schriftgrößen und Farben: alles erbt die Vorlage.
+ * Keine Außenabstände; wer welche braucht, setzt --undt-block-spacing.
+ */
+.undt-block { margin: 0 0 var(--undt-block-spacing, 0); }
+.undt-block > :last-child { margin-bottom: 0; }
+.undt-block__title { margin: 1.5em 0 .4em; }
+.undt-block__title:first-child { margin-top: 0; }
+.undt-address { font-style: normal; margin: 0 0 1em; }
+.undt-dl { margin: 0 0 1em; }
+.undt-dl__row { display: grid; grid-template-columns: minmax(9em, max-content) 1fr; gap: 0 1.5em; margin: 0 0 .4em; }
+.undt-dl dt { margin: 0; font-weight: bolder; }
+.undt-dl dd { margin: 0; }
+.undt-list { margin: 0 0 1em 1.25em; padding: 0; }
+.undt-inline-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4em 1.25em; }
+.undt-stack-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .4em; }
+.undt-footer p { margin: 0 0 .5em; }
+@media (max-width: 480px) { .undt-dl__row { grid-template-columns: 1fr; gap: 0; } }
+
+/* Öffnungszeiten: Tag links, Zeit rechts, dazwischen eine Punktlinie (--undt-hours-width, --undt-hours-leader) */
+.undt-hours__table { width: 100%; max-width: var(--undt-hours-width, 25em); border-collapse: collapse; margin: 0; }
+.undt-hours__table th, .undt-hours__table td { padding: .2em 0; text-align: left; vertical-align: top; font-weight: inherit; }
+.undt-hours__table th { width: 100%; }
+.undt-hours__table td { padding-left: .6em; text-align: right; white-space: nowrap; }
+.undt-hours__label { display: flex; align-items: baseline; gap: .6em; white-space: nowrap; }
+.undt-hours__label::after { content: ""; flex: 1 1 auto; min-width: 1em; border-bottom: 1px var(--undt-hours-leader, dotted) currentColor; }
+.undt-hours__occasion { display: block; font-size: .9em; }
+.undt-hours__note { margin: .75em 0 0; }
+.undt-hours__note > p { margin: 0; }
+.undt-hours__note > p + p { margin-top: .5em; }
+
+/* Preise */
+.undt-prices__intro > p, .undt-prices__footnote > p { margin: 0 0 .75em; }
+.undt-prices__table { width: 100%; border-collapse: collapse; margin: 0 0 1em; }
+.undt-prices__table th, .undt-prices__table td { padding: .35em 0; text-align: left; vertical-align: top; font-weight: inherit; border-bottom: 1px solid currentColor; }
+.undt-prices__table tr:last-child th, .undt-prices__table tr:last-child td { border-bottom: 0; }
+.undt-prices__price { text-align: right; white-space: nowrap; padding-left: 1.5em; }
+.undt-prices__note { display: block; font-size: .9em; }
+.undt-prices__footnote { font-size: .9em; }
+
+/* FAQ */
+.undt-faq__item { margin: 0 0 .5em; padding: 0 0 .5em; border-bottom: 1px solid currentColor; }
+.undt-faq__question { cursor: pointer; font-weight: bolder; }
+.undt-faq__answer { padding-top: .5em; }
+.undt-faq__answer > p:last-child, .undt-faq__list dd > p:last-child { margin-bottom: 0; }
+.undt-faq__row { margin: 0 0 1em; }
+.undt-faq__list dt { font-weight: bolder; margin: 0 0 .25em; }
+.undt-faq__list dd { margin: 0; }
+
+/* Social */
+.undt-social__item { display: inline-flex; }
+.undt-social__link { display: inline-flex; align-items: center; gap: .4em; }
+.undt-social__external { flex: 0 0 auto; width: .7em; height: .7em; }
+/* Symbolgröße über --undt-social-icon-size, Standard etwas größer als der Text */
+.undt-social__icon { display: inline-flex; flex: 0 0 auto; }
+.undt-social__icon svg { display: block; width: var(--undt-social-icon-size, 1.25em); height: var(--undt-social-icon-size, 1.25em); }
+.undt-hint { font-size: .875em; opacity: .75; }

@@ -1,0 +1,22 @@
+---
+/**
+ * Ersatz für <PortableText> in Vorlagen: löst {undt.key} und [wenn:…] auf.
+ * Im Edit-Modus wird der Wert unverändert durchgereicht, damit die Platzhalter
+ * im Inline-Editor sichtbar und bearbeitbar bleiben.
+ */
+import { PortableText } from "emdash/ui";
+import { getEditMeta } from "emdash";
+import { getFirmendaten } from "./data";
+
+interface Props {
+	value: unknown;
+	[key: string]: unknown;
+}
+
+const { value, ...rest } = Astro.props;
+const fd = await getFirmendaten(Astro);
+const editing = fd.editing || !!getEditMeta(value as object);
+const resolved = editing ? value : fd.portableText(value);
+---
+
+<PortableText value={resolved as any} {...rest} />

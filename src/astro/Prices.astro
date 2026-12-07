@@ -1,0 +1,44 @@
+---
+/** Block „Preisliste“ und Komponente <Preise />: Gruppen als Überschriften, Hinweis zur Umsatzsteuer darunter. */
+import { getFirmendaten } from "./data";
+import Paragraphs from "./Paragraphs.astro";
+import "./undt.css";
+
+interface Opts {
+	heading_level?: number | string;
+	group?: string;
+	intro?: boolean;
+	footnote?: boolean;
+}
+interface Props extends Opts {
+	node?: Opts;
+}
+
+const o: Opts = Astro.props.node ?? Astro.props;
+const fd = await getFirmendaten(Astro);
+const p = fd.content?.prices ?? null;
+const H = `h${Math.min(6, Math.max(2, Math.trunc(Number(o.heading_level ?? 3)) || 3))}` as "h3";
+const groups = p ? fd.query("prices", { group: typeof o.group === "string" ? o.group : "" }) : [];
+---
+
+{p && groups.length > 0 && (
+	<div class="undt-block undt-prices">
+		{o.intro !== false && p.intro && <div class="undt-prices__intro"><Paragraphs text={p.intro} /></div>}
+		{groups.map((g) => (
+			<>
+				{g.name && <H class="undt-block__title">{g.name}</H>}
+				<table class="undt-prices__table">
+					<tbody>
+						{g.items.map((it) => (
+							<tr class="undt-prices__row">
+								<th scope="row">{it.label}{it.note && <span class="undt-prices__note">{it.note}</span>}</th>
+								<td class="undt-prices__price">{it.price}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</>
+		))}
+		{o.footnote !== false && p.footnote && <div class="undt-prices__footnote"><Paragraphs text={p.footnote} /></div>}
+	</div>
+)}

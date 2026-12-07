@@ -1,0 +1,14 @@
+---
+/** Mehrzeiliger Text als Absätze: Leerzeile trennt Absätze, einfacher Umbruch wird <br>. Alles escapt. */
+interface Props {
+	text: string;
+}
+const paras = (Astro.props.text ?? "")
+	.trim()
+	.split(/\n\s*\n/)
+	.map((p) => p.trim())
+	.filter(Boolean)
+	.map((p) => p.split("\n"));
+---
+
+{paras.map((lines) => <p>{lines.map((l, i) => (<>{i > 0 && <br />}{l}</>))}</p>)}

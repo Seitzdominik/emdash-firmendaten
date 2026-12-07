@@ -1,0 +1,36 @@
+---
+/**
+ * Rendert die vorberechneten Blöcke aus dem Schnappschuss (Impressum, Datenschutz-Bausteine).
+ * Semantisches HTML, alles über Astro escapt; Links sind beim Speichern geprüft.
+ */
+import type { Block, Inline, Line } from "../engine/snapshot";
+import "./undt.css";
+
+interface Props {
+	blocks: Block[];
+	level?: number;
+}
+
+const { blocks, level = 2 } = Astro.props;
+const H = `h${Math.min(6, Math.max(2, Math.trunc(Number(level)) || 2))}` as "h2";
+const isLink = (i: Inline): i is { href: string; text: string } => typeof i !== "string";
+---
+
+{blocks.map((b) => {
+	if (b.t === "h") return <H class="undt-block__title">{b.text}</H>;
+	if (b.t === "ul") return <ul class="undt-list">{b.items.map((i) => <li>{i}</li>)}</ul>;
+	if (b.t === "dl")
+		return (
+			<dl class="undt-dl">
+				{b.rows.map((r) => (
+					<div class="undt-dl__row">
+						<dt>{r.label}</dt>
+						<dd>{r.lines.map((l: Line, n: number) => <>{n > 0 && <br />}{l.map((i) => (isLink(i) ? <a href={i.href}>{i.text}</a> : i))}</>)}</dd>
+					</div>
+				))}
+			</dl>
+		);
+	const content = b.lines.map((l: Line, n: number) => <>{n > 0 && <br />}{l.map((i) => (isLink(i) ? <a href={i.href}>{i.text}</a> : i))}</>);
+	if (b.t === "address") return <address class="undt-address">{content}</address>;
+	return <p class={b.address ? "undt-address" : undefined}>{content}</p>;
+})}
