@@ -18,16 +18,34 @@ import {
 	type Profile,
 } from "./register";
 import { defaultModules, defaultSettings, MODULE_KEYS, modulesSchema, rolesSchema, settingsSchema } from "./modules";
+import { compactBic, compactTaxNumber, formatIban, isValidBic, isValidIban, isValidTaxNumber } from "./checks";
 import { plain, SAFE_PATH, url } from "./sanitize";
 
 export const SCHEMA_VERSION = 3;
 /** Obergrenze für die gespeicherten Angaben insgesamt (JSON), damit niemand den Speicher füllt. */
 export const MAX_BYTES = 256 * 1024;
 
+const CHECKS: Record<NonNullable<FieldDef["check"]>, [normalize: (v: string) => string, valid: (v: string) => boolean, message: string]> = {
+	iban: [formatIban, isValidIban, "Die IBAN stimmt nicht: Länge oder Prüfziffer passen nicht."],
+	bic: [compactBic, isValidBic, "Die BIC hat 8 oder 11 Zeichen, etwa COBADEFFXXX."],
+	tax_number: [compactTaxNumber, isValidTaxNumber, "Das Format stimmt nicht, etwa 12/345/67890 oder die 13-stellige Form."],
+};
+
 function fieldSchema(def: FieldDef): z.ZodType<string, string> {
 	const multiline = def.type === "textarea" || def.type === "list";
 	const max = def.max ?? (multiline ? 2000 : 300);
 	const base = z.string().transform((v) => plain(v, multiline));
+
+	if (def.check) {
+		const [normalize, valid, message] = CHECKS[def.check];
+		return base.pipe(
+			z
+				.string()
+				.max(max, `Höchstens ${max} Zeichen`)
+				.refine((v) => v === "" || valid(v), message)
+				.transform((v) => (v === "" ? "" : normalize(v))),
+		);
+	}
 
 	switch (def.type) {
 		case "email": {

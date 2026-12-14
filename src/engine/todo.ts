@@ -18,6 +18,7 @@ const PHRASES: Partial<Record<SectionKey, string>> = {
 	representation: "Angaben zur Vertretung",
 	capital: "Angaben zur Abwicklung",
 	tax: "steuerliche Angaben",
+	bank: "Angaben zur Bankverbindung",
 	profession: "Angaben zu deinem Beruf",
 	authority: "Angaben zur Aufsichtsbehörde",
 	insurance: "Angaben zur Berufshaftpflicht",

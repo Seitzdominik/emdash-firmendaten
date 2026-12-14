@@ -57,6 +57,27 @@ export function audit(data: FirmendatenData): AuditIssue[] {
 		});
 	}
 
+	// Rechnungen: Steuernummer oder USt-IdNr. Bei Regelbesteuerung meldet das fehlende Pflichtfeld USt-IdNr. das schon.
+	if (!s.has("tax_number") && !s.has("vat_id") && !s.applies("vat_id")) {
+		issue({
+			level: s.profile.vat_status === "small_business" ? "warning" : "notice",
+			title: "Steuernummer für Rechnungen fehlt",
+			detail: "Jede Rechnung muss die Steuernummer oder die USt-IdNr. nennen. Kleinunternehmer haben meist nur die Steuernummer. Sie erscheint nicht im Impressum.",
+			basis: "§ 14 Abs. 4 Nr. 2 UStG",
+			field: "tax_number",
+		});
+	}
+
+	if (s.profile.vat_status === "small_business" && !s.has("small_business_note")) {
+		issue({
+			level: "warning",
+			title: "Kleinunternehmer-Hinweis fehlt",
+			detail: "Rechnungen von Kleinunternehmern müssen auf die Steuerbefreiung hinweisen, etwa „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“",
+			basis: "§ 34a UStDV",
+			field: "small_business_note",
+		});
+	}
+
 	if (s.has("share_capital") && !s.has("outstanding_contributions")) {
 		issue({
 			level: "notice",

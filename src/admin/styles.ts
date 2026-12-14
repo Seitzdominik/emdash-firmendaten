@@ -156,6 +156,7 @@ position:relative;cursor:pointer;transition:background .15s}
 .fd-frow__optional{font-size:12px;color:var(--fd-sub);font-weight:400}
 .fd-frow__inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;min-width:0}
 .fd-frow__inputs--pair-locality{grid-template-columns:minmax(90px,130px) minmax(0,1fr)}
+.fd-frow__inputs--pair-bankids{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
 .fd-frow__input{display:flex;flex-direction:column;gap:5px;min-width:0}
 .fd-frow__sub{font-size:12px;color:var(--fd-sub)}
 .fd-frow.is-missing{box-shadow:inset 3px 0 0 var(--fd-warn);padding-left:14px}

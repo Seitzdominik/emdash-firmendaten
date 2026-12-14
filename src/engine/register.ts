@@ -292,6 +292,7 @@ export const SECTIONS = {
 	representation: "Vertretung",
 	capital: "Kapital und Abwicklung",
 	tax: "Steuerliche Angaben",
+	bank: "Bankverbindung",
 	profession: "Dein Beruf",
 	chamber: "Kammer und Berufsrecht",
 	authority: "Aufsichtsbehörde",
@@ -309,6 +310,7 @@ export const COMPANY_TABS = {
 	address: { label: "Anschrift", sections: ["identity", "address"] },
 	contact: { label: "Kontakt", sections: ["contact"] },
 	tax: { label: "Steuer", sections: ["register", "register2", "representation", "capital", "tax"] },
+	bank: { label: "Bank", sections: ["bank"] },
 	profession: { label: "Beruf", sections: ["profession", "chamber", "authority", "insurance"] },
 	content: { label: "Inhalte & Datenschutz", sections: ["editorial", "vsbg", "privacy", "pages"] },
 } as const satisfies Record<string, { label: string; sections: readonly SectionKey[] }>;
@@ -362,6 +364,8 @@ export interface FieldDef {
 	patternHint?: string;
 	/** Leerer Wert wird aus anderen Angaben gebildet. */
 	derived?: "maps";
+	/** Eigene Prüfung mit Normalisierung (checks.ts), statt pattern. */
+	check?: "iban" | "bic" | "tax_number";
 	/** Höchstlänge; Standard 300, mehrzeilig 2000. */
 	max?: number;
 }
@@ -594,6 +598,15 @@ export const FIELDS = {
 		max: 20,
 		help: "Format DE123456789-00001. Seit November 2024 im Rollout. Das DDG nennt sie ausdrücklich als Alternative zur USt-IdNr.",
 	},
+	tax_number: {
+		label: "Steuernummer",
+		type: "text",
+		section: "tax",
+		basis: "§ 14 Abs. 4 Nr. 2 UStG",
+		check: "tax_number",
+		max: 20,
+		help: "Vom Finanzamt vergeben, etwa 12/345/67890. Steht nicht im Impressum, nur auf Rechnungen. Dort ist sie Pflicht, wenn keine USt-IdNr. angegeben ist.",
+	},
 	small_business_note: {
 		label: "Kleinunternehmer-Hinweis",
 		type: "textarea",
@@ -602,6 +615,25 @@ export const FIELDS = {
 		when: { vat_status: ["small_business"] },
 		default: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
 	},
+	bank_account_holder: {
+		label: "Kontoinhaber",
+		type: "text",
+		section: "bank",
+		max: 140,
+		help: "Wie bei der Bank hinterlegt. Leer bedeutet: Firma / Name.",
+	},
+	bank_iban: {
+		label: "IBAN",
+		type: "text",
+		section: "bank",
+		pair: "bankids",
+		pairLabel: "IBAN und BIC",
+		check: "iban",
+		max: 42,
+		help: "Wird mit Prüfsumme geprüft und in Vierergruppen gespeichert.",
+	},
+	bank_bic: { label: "BIC", type: "text", section: "bank", pair: "bankids", check: "bic", max: 16, help: "Optional, innerhalb des SEPA-Raums nicht nötig." },
+	bank_name: { label: "Name der Bank", type: "text", section: "bank", max: 140 },
 
 	// ----------------------------------------------------------- Beruf und Aufsicht
 	job_title: {
