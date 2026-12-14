@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.0 (2026-12-14)
+
+Firmendaten als Quelle für Verkäuferangaben auf Rechnungen (für `emdash-commerce`).
+
+- Neues Feld **Steuernummer** (`{undt.tax_number}`) unter *Steuer*, mit Formatprüfung (Länderformat,
+  13-stellig, österreichisch). Nicht im Impressum.
+- Neue Karte **Bank**: Kontoinhaber, IBAN (Prüfziffer, gespeichert in Vierergruppen), BIC (optional), Name
+  der Bank, jeweils als Platzhalter `{undt.bank_…}`. Nicht im Impressum, nicht im JSON-LD.
+- „Zu erledigen“: Hinweis, wenn weder Steuernummer noch USt-IdNr. eingetragen sind (bei Kleinunternehmern als
+  Warnung), und wenn der Kleinunternehmer-Hinweis geleert wurde.
+- Neuer Export **`emdash-firmendaten/server`**: `readFirmendaten()` liest die Firmendaten ohne Astro (Routen,
+  Webhooks, Cron), `sellerForInvoice()` liefert die typisierte Sicht `InvoiceSeller` mit Liste fehlender
+  Pflichtangaben. Dazu die Prüfungen `isValidIban`, `formatIban`, `isValidBic`, `isValidTaxNumber`.
+- Der Schnappschuss enthält jetzt `seller`. Stände aus 0.1.x werden beim ersten Seitenaufruf bzw. beim Öffnen
+  der Firmendaten nachgezogen, ohne Speichern. Bestehende Angaben, Platzhalter und Ausgaben bleiben gleich.
+- `getFirmendaten(Astro)` und `readFirmendaten()` teilen sich denselben Kern (`engine/reader.ts`).
+- Hinweis: Zurück auf 0.1.x nur, solange weder Steuernummer noch Bankverbindung eingetragen sind.
+
 ## 0.1.0 (2026-12-07)
 
 Erste Fassung als eigenes Paket, Port des WordPress-Plugins „Unternehmensdaten“ 0.6.1.

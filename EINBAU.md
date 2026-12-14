@@ -3,13 +3,18 @@
 Gilt für EmDash ab 1.7 mit Astro 7 auf Cloudflare (Blog- oder Starter-Vorlage, auch `emdash-starter`).
 Im Starter ist alles schon eingebaut, dort reichen die Schritte 5 bis 7.
 
+**EmDash-Version:** Das Paket verlangt `emdash` `>=1.7.0 <2` und ist nur damit geprüft. Steht im Projekt noch
+`"emdash": "^1.5.0"`, installiert npm zwar 1.7.x (das erlaubt `^1.5.0`), garantiert ist das aber nicht: ein
+Lockfile mit 1.5 oder 1.6 bleibt dabei und löst eine Peer-Warnung aus. Deshalb in der `package.json`
+`"emdash": "^1.7.0"` eintragen.
+
 ## 1. Paket installieren
 
 ```bash
-npm install github:Seitzdominik/emdash-firmendaten#v0.1.0
+npm install github:Seitzdominik/emdash-firmendaten#v0.2.0
 ```
 
-In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.1.0"`.
+In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.2.0"`.
 `package.json` und `package-lock.json` committen, Cloudflare baut mit genau diesem Stand.
 
 Das Paket enthält TypeScript-Quelltext ohne Build-Schritt (wie `@emdash-cms/plugin-forms`). Vorausgesetzt
@@ -126,6 +131,47 @@ Ein Plugin kann den Route-Cache von Astro nicht leeren. Route-Cache aus lassen o
 sonst zeigen Seiten nach dem Speichern noch alte Firmendaten. „Heute geöffnet“, „Jetzt geöffnet“ und das
 Infobanner rechnen im Browser nach und bleiben auch auf gecachten Seiten richtig.
 
+## 8. Für andere Plugins
+
+Andere Plugins im selben Worker (etwa `emdash-commerce` für Rechnungen) lesen die Firmendaten über
+`emdash-firmendaten/server`. Das braucht kein Astro und funktioniert in Plugin-Routen, Webhooks, Cron-Jobs und
+bei der PDF-Erzeugung.
+
+```ts
+import { readFirmendaten, sellerForInvoice } from "emdash-firmendaten/server";
+
+const fd = await readFirmendaten();           // Firmendaten, wie getFirmendaten(Astro)
+const seller = sellerForInvoice(fd);           // InvoiceSeller
+if (!seller.ready) {
+	// seller.missing: [{ key, label, basis }], etwa „Steuernummer oder USt-IdNr.“
+}
+seller.name;  seller.address.lines;  seller.tax.taxNumber;  seller.bank?.iban;
+fd.text("Rechnung von {undt.company_name}");  // Platzhalter wie überall
+```
+
+- **Quelle:** derselbe Schnappschuss wie für die Vorlagen (Plugin-Setting `public`), also dieselben
+  Rechtsform-Regeln und Platzhalter. Gelesen wird mit `getPluginSetting()` aus `emdash`: mit Anfrage aus deren
+  Datenbank, ohne Anfrage (Cron) aus der konfigurierten Datenbank des Workers. Ein `PluginContext` hilft hier
+  nicht, `ctx.settings` sieht nur die Einstellungen des eigenen Plugins. Eine Schnittstelle zwischen Plugins
+  gibt es in EmDash nicht (Stand 1.7).
+- **Fehler:** `readFirmendaten()` wirft, wenn die Datenbank nicht antwortet. Ein Rechnungslauf bricht dann ab
+  und wiederholt später, statt mit leeren Angaben weiterzumachen.
+- **Noch nichts gespeichert:** `fd.snapshot` ist `null`, `sellerForInvoice(fd).ready` ist `false`.
+- **Pflichtangaben** in `missing`: Firma bzw. Name, Inhaber (Einzelunternehmen, Freiberufler, e.K.),
+  Anschrift, Steuernummer oder USt-IdNr. (§ 14 Abs. 4 UStG), bei Kleinunternehmern der Hinweis auf § 19 UStG
+  (§ 34a UStDV), bei Registerformen Registergericht und Nummer, bei Kapitalgesellschaften und Genossenschaften
+  Geschäftsführung bzw. Vorstand (§ 37a HGB, § 35a GmbHG, § 80 AktG, § 125a HGB). Die Bankverbindung ist keine
+  Pflichtangabe; `bank` ist `null`, solange keine IBAN eingetragen ist.
+- **Nicht in Firmendaten:** Rechnungsnummern, Zahlungsziele, Belegadresse der Buchhaltung. Das gehört in die
+  Einstellungen des Shops.
+- **Tests:** `readFirmendaten({ snapshot })` nimmt einen Schnappschuss direkt, ohne Datenbank.
+- **Paket:** in der `package.json` des anderen Plugins `emdash-firmendaten` als Peer-Abhängigkeit eintragen,
+  damit es dieselbe Installation nutzt wie die Website.
+
+Steuernummer (`{undt.tax_number}`) und Bankverbindung (`{undt.bank_account_holder}`, `{undt.bank_iban}`,
+`{undt.bank_bic}`, `{undt.bank_name}`) stehen nicht im Impressum und nicht im JSON-LD. Als Platzhalter erscheinen
+sie nur dort, wo sie jemand bewusst einsetzt.
+
 ## Umstieg vom Baustein „stammdaten-recht“
 
 1. `src/components/StammdatenSchema.astro` aus `Base.astro` entfernen und löschen, ebenso
@@ -166,12 +212,17 @@ npm install github:Seitzdominik/emdash-firmendaten#vX.Y.Z
 `package.json` und `package-lock.json` committen und pushen, Cloudflare baut neu. Die gespeicherten Daten
 werden beim Laden migriert, falls sich das Datenmodell ändert.
 
+Von 0.1.x auf 0.2.0: nichts zu tun. Die Verkäuferangaben für Rechnungen werden beim ersten Seitenaufruf oder
+beim Öffnen der Firmendaten aus den gespeicherten Angaben nachgezogen. Zurück auf 0.1.x geht nur, solange
+weder Steuernummer noch Bankverbindung eingetragen sind (0.1.x lehnt die neuen Felder als unbekannt ab).
+
 ## Entwicklung
 
 - Im Paket: `npm install`, `npm test` (Vitest), `npm run typecheck`, `npm run berufe:check`.
 - Im Testprojekt per Pfad einbinden: `.npmrc` mit `install-links=true` und
   `npm install ../emdash-firmendaten`. Dann installiert npm eine Kopie statt eines Symlinks, und `react` und
-  `emdash` gibt es nur einmal. Nach Änderungen am Paket den Befehl wiederholen und den Dev-Server neu starten
-  (Plugin-Servercode lädt er nicht per HMR nach).
+  `emdash` gibt es nur einmal. Nach Änderungen am Paket `rm -rf node_modules/emdash-firmendaten`, den Befehl
+  wiederholen und den Dev-Server neu starten. Bei gleicher Versionsnummer kopiert npm sonst nicht neu, und
+  Plugin-Servercode lädt der Dev-Server nicht per HMR nach.
 - Vor dem Push des Testprojekts die Abhängigkeit wieder auf den Tag stellen, sonst scheitert der
   Cloudflare-Build am lokalen Pfad.

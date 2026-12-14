@@ -9,6 +9,7 @@ gepflegt im Admin oder über Claude (MCP), ausgegeben überall auf der Website.
 - **Blöcke** im Editor (Slash-Menü „Firmendaten“) und **Astro-Komponenten** für eigene Vorlagen
 - **JSON-LD** `/#organization` mit Anschrift, Kontakt, Öffnungszeiten und Profilen
 - **Rechtsseiten-Prüfung**, **Sicherung und Import** (auch aus dem WordPress-Plugin „Unternehmensdaten“)
+- **Rechnungsangaben** für andere Plugins: Steuernummer, Bankverbindung und `sellerForInvoice()` ohne Astro
 - Oberfläche auf Deutsch, Speichern mit Revision und Konfliktschutz, kein öffentlicher Endpunkt
 
 Das ist der EmDash-Port des WordPress-Plugins „Unternehmensdaten“. Die Schlüssel der Angaben sind dieselben.
@@ -16,7 +17,7 @@ Das ist der EmDash-Port des WordPress-Plugins „Unternehmensdaten“. Die Schl�
 ## Einbau
 
 ```bash
-npm install github:Seitzdominik/emdash-firmendaten#v0.1.0
+npm install github:Seitzdominik/emdash-firmendaten#v0.2.0
 ```
 
 ```js
@@ -25,7 +26,8 @@ import { firmendaten } from "emdash-firmendaten";
 emdash({ plugins: [firmendaten()] });
 ```
 
-Vorlagen, Admin, MCP und der Umstieg vom Baustein „stammdaten-recht“: siehe [EINBAU.md](EINBAU.md).
+Vorlagen, Admin, MCP, Zugriff aus anderen Plugins und der Umstieg vom Baustein „stammdaten-recht“: siehe
+[EINBAU.md](EINBAU.md).
 
 ## Aufbau
 
@@ -35,6 +37,7 @@ Vorlagen, Admin, MCP und der Umstieg vom Baustein „stammdaten-recht“: siehe 
 | `emdash-firmendaten/plugin` | Plugin im Worker: Routen, Hooks (`page:metadata`, `page:fragments`), MCP |
 | `emdash-firmendaten/admin` | Admin-Seite (React) |
 | `emdash-firmendaten/astro` | `getFirmendaten(Astro)`, `<FirmendatenText>`, Komponenten, Blöcke |
+| `emdash-firmendaten/server` | `readFirmendaten()`, `sellerForInvoice()` für andere Plugins (ohne Astro) |
 | `emdash-firmendaten/legacy` | Übergang für alte Platzhalter der Collection `stammdaten` |
 
 Fähigkeiten: `hooks.page-fragments:register` (Infobanner), `content:read` und `schema:read` (Prüfung der
