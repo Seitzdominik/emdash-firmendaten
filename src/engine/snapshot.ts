@@ -8,8 +8,13 @@
 import { FIELD_KEYS, FIELDS, isPublic, registerLabel, type FieldDef } from "./register";
 import type { FirmendatenData } from "./schema";
 import { buildContent, faqEntities, orgExtras, type ContentSnapshot } from "./content";
+import { buildSeller, type InvoiceSeller } from "./seller";
 import { createStore, type Store } from "./store";
 
+/**
+ * Version des Formats. Neue Schlüssel kommen optional hinzu (ältere Stände bleiben lesbar);
+ * erhöht wird nur, wenn sich Bestehendes ändert.
+ */
 export const SNAPSHOT_VERSION = 3;
 
 /** Ein Stück Text oder ein Link. Links sind beim Bauen geprüft (tel:, mailto:, http(s), Pfad). */
@@ -42,6 +47,8 @@ export interface PublicSnapshot {
 	faqLd: Record<string, unknown>[];
 	/** Inhaltsbereiche (Öffnungszeiten, Preise, Social, FAQ, Banner) */
 	content: ContentSnapshot;
+	/** Verkäuferangaben für Rechnungen (seit 0.2.0; fehlt in Ständen, die 0.1.x gespeichert hat). */
+	seller?: InvoiceSeller;
 	updatedAt: string;
 }
 
@@ -363,6 +370,7 @@ export function buildSnapshot(data: FirmendatenData, now = new Date(), locale = 
 		org,
 		faqLd: content.faq?.schemaPage ? faqEntities(content.faq) : [],
 		content,
+		seller: buildSeller(s, countryCode),
 		updatedAt: now.toISOString(),
 	};
 }

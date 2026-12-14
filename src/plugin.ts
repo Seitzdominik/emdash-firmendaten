@@ -121,6 +121,33 @@ function forbiddenChanges(before: FirmendatenData, after: FirmendatenData, right
 	return out;
 }
 
+/**
+ * Öffentlichen Schnappschuss lesen. Stände aus 0.1.x haben noch keine Verkäuferangaben (seller);
+ * die werden einmal aus den gespeicherten Angaben nachgezogen, ohne dass jemand speichern muss.
+ */
+async function publicSnapshot(ctx: PluginContext): Promise<PublicSnapshot | null> {
+	const snap = await ctx.settings.get<PublicSnapshot>("public");
+	if (!snap || snap.v !== SNAPSHOT_VERSION) return null;
+	if (snap.seller) return snap;
+	try {
+		return (await refreshSnapshot(ctx, snap)) ?? snap;
+	} catch (error) {
+		ctx.log.warn("Schnappschuss konnte nicht nachgezogen werden", { error: String(error) });
+		return snap;
+	}
+}
+
+async function refreshSnapshot(ctx: PluginContext, old: PublicSnapshot): Promise<PublicSnapshot | null> {
+	const { data, revision } = await loadData(ctx);
+	if (revision === null) return null;
+	const at = new Date(old.updatedAt);
+	const next = buildSnapshot(data, Number.isNaN(at.getTime()) ? new Date() : at, ctx.site?.locale || "de");
+	// Hat inzwischen jemand gespeichert, gilt dessen Schnappschuss.
+	if ((await ctx.kv.getVersioned<unknown>("data"))?.revision !== revision) return null;
+	await ctx.settings.set("public", next);
+	return next;
+}
+
 async function save(ctx: PluginContext, rights: Rights, input: unknown, revision: string | null, current: FirmendatenData): Promise<SaveResult> {
 	const result = validateData(input);
 	if (!result.ok) return { ok: false, error: "INVALID", issues: result.issues };
@@ -419,8 +446,8 @@ export function createPlugin(): ResolvedPlugin {
 			"page:metadata": {
 				errorPolicy: "continue",
 				handler: async (event, ctx) => {
-					const snap = await ctx.settings.get<PublicSnapshot>("public");
-					if (!snap || snap.v !== SNAPSHOT_VERSION) return null;
+					const snap = await publicSnapshot(ctx);
+					if (!snap) return null;
 					const out = metadataFor(event.page, snap, snap.org ? (await siteInfo()).logo : null);
 					return out.length ? out : null;
 				},
@@ -428,8 +455,8 @@ export function createPlugin(): ResolvedPlugin {
 			"page:fragments": {
 				errorPolicy: "continue",
 				handler: async (_event, ctx) => {
-					const snap = await ctx.settings.get<PublicSnapshot>("public");
-					const banner = snap?.v === SNAPSHOT_VERSION ? snap.content.banner : null;
+					const snap = await publicSnapshot(ctx);
+					const banner = snap ? snap.content.banner : null;
 					if (!banner || !banner.auto) return null;
 					const { timeZone } = await siteInfo();
 					const html = bannerHtml(banner, { today: nowInZone(timeZone).date, timeZone });
@@ -448,6 +475,7 @@ export function createPlugin(): ResolvedPlugin {
 				handler: async (ctx) => {
 					const [a, { timeZone }] = await Promise.all([access(ctx), siteInfo()]);
 					if (!a) return NO_ACCESS;
+					await publicSnapshot(ctx);
 					return { ok: true, data: a.data, revision: a.revision, rights: a.rights, timeZone, onboarding: await onboardingOf(ctx, a.revision) };
 				},
 			},
