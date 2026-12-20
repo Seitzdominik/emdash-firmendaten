@@ -146,7 +146,16 @@ describe("Verkäuferangaben", () => {
 		expect(seller.ready).toBe(true);
 		expect(seller.owner).toBe("Erika Muster");
 		expect(seller.register).toBeNull();
-		expect(seller.tax).toEqual({ vatStatus: "small_business", vatId: "", taxNumber: "123/456/78901", businessId: "", smallBusinessNote: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet." });
+		expect(seller.tax).toEqual({
+			vatStatus: "small_business",
+			vatId: "",
+			taxNumber: "123/456/78901",
+			businessId: "",
+			smallBusinessNote: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+			euKuId: "",
+			chVatId: "",
+			chTaxRep: "",
+		});
 		expect(seller.bank).toBeNull();
 	});
 	it("listet fehlende Pflichtangaben", () => {

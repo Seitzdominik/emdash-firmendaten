@@ -18,7 +18,7 @@ import {
 	type Profile,
 } from "./register";
 import { defaultModules, defaultSettings, MODULE_KEYS, modulesSchema, rolesSchema, settingsSchema } from "./modules";
-import { compactBic, compactTaxNumber, formatIban, isValidBic, isValidIban, isValidTaxNumber } from "./checks";
+import { compactBic, compactEuKuId, compactTaxNumber, formatChVatId, formatIban, isValidBic, isValidChVatId, isValidEuKuId, isValidIban, isValidTaxNumber } from "./checks";
 import { plain, SAFE_PATH, url } from "./sanitize";
 
 export const SCHEMA_VERSION = 3;
@@ -29,6 +29,8 @@ const CHECKS: Record<NonNullable<FieldDef["check"]>, [normalize: (v: string) => 
 	iban: [formatIban, isValidIban, "Die IBAN stimmt nicht: Länge oder Prüfziffer passen nicht."],
 	bic: [compactBic, isValidBic, "Die BIC hat 8 oder 11 Zeichen, etwa COBADEFFXXX."],
 	tax_number: [compactTaxNumber, isValidTaxNumber, "Das Format stimmt nicht, etwa 12/345/67890 oder die 13-stellige Form."],
+	eu_ku_id: [compactEuKuId, isValidEuKuId, "Das Format stimmt nicht: DE, neun Ziffern und EX, etwa DE123456789EX."],
+	ch_vat_id: [formatChVatId, isValidChVatId, "Die MWST-Nummer stimmt nicht: Format CHE-123.456.789 MWST oder die Prüfziffer passt nicht."],
 };
 
 function fieldSchema(def: FieldDef): z.ZodType<string, string> {

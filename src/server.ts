@@ -14,14 +14,28 @@
  * Ein PluginContext reicht dafür nicht: ctx.settings sieht nur die Einstellungen des eigenen Plugins.
  */
 import { createFirmendaten, DEFAULT_TIME_ZONE, isSnapshot, type Firmendaten } from "./engine/reader";
-import { SELLER_VERSION, type InvoiceSeller } from "./engine/seller";
+import { SELLER_VERSION, upgradeSeller, type InvoiceSeller } from "./engine/seller";
 import type { PublicSnapshot } from "./engine/snapshot";
 import { PLUGIN_ID } from "./meta";
 
 export type { Firmendaten, QueryName, QueryResult } from "./engine/reader";
 export type { InvoiceMissing, InvoiceRegister, InvoiceSeller } from "./engine/seller";
 export type { PublicSnapshot } from "./engine/snapshot";
-export { bicCountry, compactBic, compactIban, formatIban, ibanCountry, isValidBic, isValidIban, isValidTaxNumber } from "./engine/checks";
+export {
+	bicCountry,
+	compactBic,
+	compactEuKuId,
+	compactIban,
+	formatChVatId,
+	formatIban,
+	ibanCountry,
+	isValidBic,
+	isValidChVatId,
+	isValidEuKuId,
+	isValidIban,
+	isValidTaxNumber,
+} from "./engine/checks";
+export { firmendatenAdminLink, type AdminLinkTarget } from "./engine/deeplink";
 export { PLUGIN_ID } from "./meta";
 
 export interface ReadOptions {
@@ -62,7 +76,8 @@ function emptySeller(label: string): InvoiceSeller {
 		register: null,
 		complementary: null,
 		liquidating: false,
-		tax: { vatStatus: "none", vatId: "", taxNumber: "", businessId: "", smallBusinessNote: "" },
+		tax: { vatStatus: "none", vatId: "", taxNumber: "", businessId: "", smallBusinessNote: "", euKuId: "", chVatId: "", chTaxRep: "" },
+		profile: { sellsToConsumers: null },
 		bank: null,
 		missing: [{ key: "firmendaten", label, basis: "§ 14 Abs. 4 UStG" }],
 		ready: false,
@@ -77,9 +92,10 @@ export function sellerForInvoice(source: Firmendaten | PublicSnapshot | null | u
 	const fd = !source ? null : "snapshot" in source && typeof (source as Firmendaten).resolve === "function" ? (source as Firmendaten) : null;
 	const snapshot = fd ? fd.snapshot : isSnapshot(source) ? source : null;
 	if (!snapshot) return emptySeller("Firmendaten sind noch nicht gespeichert");
-	const seller = snapshot.seller;
-	// Stand aus 0.1.x: wird beim nächsten Seitenaufruf oder Öffnen der Firmendaten nachgezogen.
-	if (!seller || seller.v !== SELLER_VERSION) return emptySeller("Firmendaten einmal öffnen oder speichern (Stand vor 0.2.0)");
-	const copy = structuredClone(seller);
+	// Stand aus 0.1.x (ohne seller): wird beim nächsten Seitenaufruf oder Öffnen der Firmendaten nachgezogen.
+	// Stand aus 0.2.x (Version 1): wird hier ergänzt, damit ein Rechnungslauf ohne Seitenaufruf nicht hängt.
+	const seller = snapshot.seller ? upgradeSeller(structuredClone(snapshot.seller)) : null;
+	if (!seller) return emptySeller("Firmendaten einmal öffnen oder speichern (Stand vor 0.2.0)");
+	const copy = seller;
 	return fd ? fd.resolve(copy) : copy;
 }

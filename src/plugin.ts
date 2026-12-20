@@ -26,6 +26,7 @@ import { hasPlaceholder, resolveText } from "./engine/placeholders";
 import { EDITOR_FIELDS, FIELD_KEYS, FIELDS, isPublic, PROFILE_QUESTIONS, type FieldDef, type When } from "./engine/register";
 import { emptyData, validateData, validatePatch, type FirmendatenData, type ValidationIssue } from "./engine/schema";
 import { buildSnapshot, SNAPSHOT_VERSION, type PublicSnapshot } from "./engine/snapshot";
+import { SELLER_VERSION } from "./engine/seller";
 import { createStore } from "./engine/store";
 import { CAPABILITIES, PLUGIN_ID, VERSION } from "./meta";
 import { applyImport, isAreaKey, MAX_IMPORT_BYTES, parseImport, preview, type ParsedImport } from "./engine/transfer";
@@ -122,13 +123,14 @@ function forbiddenChanges(before: FirmendatenData, after: FirmendatenData, right
 }
 
 /**
- * Öffentlichen Schnappschuss lesen. Stände aus 0.1.x haben noch keine Verkäuferangaben (seller);
- * die werden einmal aus den gespeicherten Angaben nachgezogen, ohne dass jemand speichern muss.
+ * Öffentlichen Schnappschuss lesen. Stände aus 0.1.x haben noch keine Verkäuferangaben (seller), Stände
+ * aus 0.2.x eine ältere Fassung; beides wird einmal aus den gespeicherten Angaben nachgezogen, ohne dass
+ * jemand speichern muss.
  */
 async function publicSnapshot(ctx: PluginContext): Promise<PublicSnapshot | null> {
 	const snap = await ctx.settings.get<PublicSnapshot>("public");
 	if (!snap || snap.v !== SNAPSHOT_VERSION) return null;
-	if (snap.seller) return snap;
+	if (snap.seller?.v === SELLER_VERSION) return snap;
 	try {
 		return (await refreshSnapshot(ctx, snap)) ?? snap;
 	} catch (error) {

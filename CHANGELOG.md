@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.0 (unveröffentlicht)
+
+Steuerangaben für Verkäufe ins EU-Ausland und in die Schweiz, Direktlinks für andere Plugins.
+
+- Neue Felder unter *Steuer*, jeweils mit Prüfung und Platzhalter, nicht im Impressum:
+  - **EU-Kleinunternehmer-Identifikationsnummer** (`{undt.eu_ku_id}`, § 19a UStG), Format `DE123456789EX`,
+    nur bei Kleinunternehmern.
+  - **Schweizer MWST-Nummer** (`{undt.ch_vat_id}`), gespeichert als `CHE-123.456.789 MWST` (TVA/IVA bleiben),
+    Prüfziffer wie im UID-Register.
+  - **Steuervertreter in der Schweiz** (`{undt.ch_tax_rep}`), mehrzeilig, nur solange eine MWST-Nummer
+    eingetragen ist. Dafür neu im Register: `requires` (Feld gilt nur, wenn ein anderes befüllt ist).
+- `InvoiceSeller` Version 2: `tax.euKuId`, `tax.chVatId`, `tax.chTaxRep` (leer = `""`) und
+  `profile.sellsToConsumers` (`boolean | null`; null = unbekannt, also noch nichts gespeichert oder ein Stand
+  aus 0.2.x vor der Neuberechnung). Nur ergänzt; Stände mit Version 1 liefert `sellerForInvoice()` ergänzt aus,
+  der Schnappschuss wird beim nächsten Seitenaufruf neu berechnet.
+- **Direktlinks** in den Admin: `…/plugins/firmendaten#feld=vat_id` öffnet Firma › Steuer, holt das Feld in
+  Sicht und setzt den Fokus, einmal je Hash-Wechsel; `#bereich=tax` öffnet den Abschnitt bzw. die Karte.
+  Fragen der Rechtsform-Karte gehen genauso (`#feld=vat_status`, `#feld=sells_to_consumers`): die Karte klappt
+  auf, die Frage bekommt den Fokus. Nur
+  Schlüssel aus dem Register, alles andere wird ignoriert. Für andere Plugins: `firmendatenAdminLink()` aus
+  `emdash-firmendaten/server`. „Zum Feld springen“ klappt jetzt auch zugeklappte Gruppen auf.
+- `emdash-firmendaten/server` exportiert zusätzlich `isValidEuKuId`, `compactEuKuId`, `isValidChVatId`,
+  `formatChVatId`.
+- Behoben: In schmalen Ansichten lag die Seitennavigation über dem Inhalt (Reihenfolge der CSS-Regeln).
+- Hinweis: Zurück auf 0.2.x nur, solange keines der neuen Felder befüllt ist.
+
 ## 0.2.0 (2026-12-14)
 
 Firmendaten als Quelle für Verkäuferangaben auf Rechnungen (für `emdash-commerce`).

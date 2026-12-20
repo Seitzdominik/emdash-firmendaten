@@ -38,14 +38,16 @@ export function createStore(data: FirmendatenData): Store {
 	const form = legalForm(profile.legal_form);
 	const company = data.company as Record<string, string | undefined>;
 
-	const appliesKey = (key: string) => {
+	const appliesKey = (key: string): boolean => {
 		const def = field(key);
-		return !!def && applies(def.when, profile);
+		if (!def || !applies(def.when, profile)) return false;
+		// Abhängiges Feld (Steuervertreter zur MWST-Nummer): gilt nur, solange das andere befüllt ist.
+		return !def.requires || raw(def.requires).trim() !== "";
 	};
 
 	const raw = (key: string): string => {
 		const def = field(key);
-		if (!def || !applies(def.when, profile)) return "";
+		if (!def || !appliesKey(key)) return "";
 		const stored = company[key];
 		return stored !== undefined ? stored : (def.default ?? "");
 	};

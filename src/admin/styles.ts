@@ -44,8 +44,6 @@ background:var(--fd-bg);color:var(--fd-text);font:inherit;font-weight:500;cursor
 /* Raster: Navigation · Editor · Vorschau */
 .fd-shell{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;align-items:start}
 .fd-shell--preview{grid-template-columns:180px minmax(0,1fr) minmax(330px,32%)}
-@container fd (max-width:1180px){.fd-shell--preview{grid-template-columns:minmax(0,1fr) minmax(320px,38%)}.fd-shell--preview .fd-nav{grid-column:1/-1;position:static;flex-direction:row;flex-wrap:wrap}.fd-shell--preview .fd-nav button{width:auto}.fd-shell--preview .fd-nav__sep{display:none}}
-@container fd (max-width:820px){.fd-shell,.fd-shell--preview{grid-template-columns:minmax(0,1fr)}.fd-nav{position:static;flex-direction:row;flex-wrap:wrap}.fd-nav button{width:auto}.fd-nav__sep{display:none}.fd-side{position:static;max-height:none}}
 .fd-nav{position:sticky;top:88px;display:flex;flex-direction:column;gap:2px}
 .fd-nav__sep{height:1px;background:var(--fd-line);margin:10px 4px}
 .fd-nav button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;border-radius:9px;background:none;
@@ -325,4 +323,7 @@ textarea.fd-input{height:auto;min-height:76px;padding:8px 10px;resize:vertical;l
 .fd-area__diff s{opacity:.7}
 .fd-area__dropped{margin:6px 0 0 26px;font-size:12px;color:var(--fd-warn)}
 .fd-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* Schmale Ansicht: am Ende, damit die Grundregeln (.fd-nav, .fd-side) sie nicht überschreiben */
+@container fd (max-width:1180px){.fd-shell--preview{grid-template-columns:minmax(0,1fr) minmax(320px,38%)}.fd-shell--preview .fd-nav{grid-column:1/-1;position:static;flex-direction:row;flex-wrap:wrap}.fd-shell--preview .fd-nav button{width:auto}.fd-shell--preview .fd-nav__sep{display:none}}
+@container fd (max-width:820px){.fd-shell,.fd-shell--preview{grid-template-columns:minmax(0,1fr)}.fd-nav{position:static;flex-direction:row;flex-wrap:wrap}.fd-nav button{width:auto}.fd-nav__sep{display:none}.fd-side{position:static;max-height:none}}
 `;

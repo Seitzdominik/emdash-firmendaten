@@ -33,6 +33,7 @@ import { MODULE_KEYS, MODULES, SCHEMA_TYPES, type EditorRole, type ModuleKey, ty
 import { validateData, type FirmendatenData, type ValidationIssue } from "../engine/schema";
 import { buildSnapshot, type Block, type Line } from "../engine/snapshot";
 import { companyState, createStore, suggestions, type CompanyState } from "../engine/store";
+import { parseDeepLink } from "../engine/deeplink";
 import { CopyTag, Section, Select, Toggle } from "./fields";
 import { LegalPagesSection, type LegalStatus } from "./legal";
 import { TransferPage } from "./transfer";
@@ -127,6 +128,11 @@ function FirmendatenPage() {
 	const [page, setPage] = React.useState<PageId>("firma");
 	const [tab, setTab] = React.useState<CompanyTab>("address");
 	const [focus, setFocus] = React.useState<FieldKey | null>(null);
+	const [focusSection, setFocusSection] = React.useState<SectionKey | null>(null);
+	const [focusQuestion, setFocusQuestion] = React.useState<keyof Profile | null>(null);
+	/** Zuletzt ausgewerteter Hash: ein Direktlink springt genau einmal je Hash-Wechsel. */
+	const handledHash = React.useRef<string | null>(null);
+	const [hashTick, setHashTick] = React.useState(0);
 	const [busy, setBusy] = React.useState(false);
 	const [message, setMessage] = React.useState<{ kind: "ok" | "error" | "warn"; text: string; list?: string[] } | null>(null);
 	const [legal, setLegal] = React.useState<{ status: LegalStatus | null; loading: boolean; error: string }>({ status: null, loading: false, error: "" });
@@ -179,16 +185,48 @@ function FirmendatenPage() {
 		return () => window.removeEventListener("beforeunload", warn);
 	}, [dirty]);
 
-	// Zum Feld springen (aus der Übersicht)
+	// Zum Feld springen (aus der Übersicht, der Rechtsseiten-Prüfung oder einem Direktlink)
 	React.useEffect(() => {
 		if (!focus || page !== "firma") return;
 		const el = document.getElementById(`fd-f-${focus}`);
 		if (el) {
+			// Seltene Felder stehen in einer zugeklappten Gruppe
+			const group = el.closest("details");
+			if (group && !group.open) group.open = true;
 			el.scrollIntoView({ block: "center", behavior: "smooth" });
 			(el as HTMLElement).focus({ preventScroll: true });
 			setFocus(null);
 		}
 	}, [focus, page, tab]);
+
+	// Zum Abschnitt springen (Direktlink #bereich=…)
+	React.useEffect(() => {
+		if (!focusSection || page !== "firma") return;
+		const el = document.getElementById(`fd-s-${focusSection}`);
+		if (el) {
+			el.scrollIntoView({ block: "start", behavior: "smooth" });
+			setFocusSection(null);
+		}
+	}, [focusSection, page, tab]);
+
+	// Zur Frage der Rechtsform-Karte springen (Direktlink #feld=vat_status)
+	React.useEffect(() => {
+		if (!focusQuestion || page !== "firma" || !legalOpen) return;
+		const el = document.getElementById(`fd-p-${focusQuestion}`);
+		// Gilt die Frage gerade nicht (etwa Streitschlichtung ohne Verbraucher), bleibt es bei der Karte.
+		const target = el ?? document.getElementById("rechtsform");
+		if (!target) return;
+		target.scrollIntoView({ block: el ? "center" : "start", behavior: "smooth" });
+		if (el) el.focus({ preventScroll: true });
+		setFocusQuestion(null);
+	}, [focusQuestion, page, legalOpen]);
+
+	// Direktlinks anderer Plugins: …/plugins/firmendaten#feld=vat_id oder #bereich=tax
+	React.useEffect(() => {
+		const onHash = () => setHashTick((t) => t + 1);
+		window.addEventListener("hashchange", onHash);
+		return () => window.removeEventListener("hashchange", onHash);
+	}, []);
 
 	const validation = React.useMemo(() => (draft ? validateData(draft) : null), [draft]);
 	const issueList = React.useMemo(() => (validation && !validation.ok ? validation.issues : []), [validation]);
@@ -205,6 +243,34 @@ function FirmendatenPage() {
 	const fieldErrors = errorsBy.company!;
 	const effective = validation?.ok ? validation.data : draft;
 	const state = React.useMemo(() => (effective ? companyState(effective) : null), [effective]);
+	const ready = load.status === "ready" && !!state;
+	React.useEffect(() => {
+		if (!ready || !state) return;
+		const hash = window.location.hash;
+		if (hash === handledHash.current) return;
+		handledHash.current = hash;
+		const link = parseDeepLink(hash);
+		if (!link) return;
+		// Ohne Administratorrechte gibt es nur die Kontaktangaben.
+		if (link.kind === "profile") {
+			// Die Rechtsform-Karte kann nur bearbeiten, wer die Firmendaten verwalten darf.
+			if (!rights.manage) return;
+			setPage("firma");
+			setLegalOpen(true);
+			setFocusQuestion(link.question);
+			return;
+		}
+		if (!rights.manage && link.tab !== "contact") return;
+		setPage("firma");
+		setTab(link.tab);
+		if (link.kind === "field") {
+			// Gilt das Feld gerade nicht (Rechtsform, Profil), bleibt es beim Öffnen der Karte.
+			if (state.applies[link.field]) setFocus(link.field);
+		} else if (link.section) {
+			setFocusSection(link.section);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei neuem Hash bzw. nach dem Laden
+	}, [ready, hashTick]);
 	const sugg = React.useMemo(() => (effective ? suggestions(effective) : {}), [effective]);
 	const issues = React.useMemo(() => (effective ? [...audit(effective), ...(legal.status?.issues ?? [])] : []), [effective, legal.status]);
 
@@ -752,7 +818,7 @@ function LegalFormCard(props: { data: FirmendatenData; state: CompanyState; mana
 						}
 						return (
 							<div key={k} className={nested ? "fd-q--nested" : undefined}>
-								<Toggle checked={Boolean(profile[k])} onChange={(v) => props.setProfile(k, v as never)} label={q.label} help={q.help || q.basis ? help : undefined} />
+								<Toggle id={`fd-p-${k}`} checked={Boolean(profile[k])} onChange={(v) => props.setProfile(k, v as never)} label={q.label} help={q.help || q.basis ? help : undefined} />
 							</div>
 						);
 					})}
@@ -773,7 +839,7 @@ function SectionCard(props: CompanyProps & { section: SectionKey }) {
 		if (g) more.set(g, [...(more.get(g) ?? []), k]);
 	}
 	return (
-		<Section title={SECTIONS[props.section]}>
+		<Section title={SECTIONS[props.section]} id={`fd-s-${props.section}`}>
 			{props.section === "chamber" ? (
 				<ChamberBox company={props.effective.company} editable={props.rights.manage} apply={props.applyValues} />
 			) : null}

@@ -72,3 +72,52 @@ export function isValidTaxNumber(value: string): boolean {
 	const digits = v.replace(/[^0-9]/g, "").length;
 	return digits >= 9 && digits <= 13;
 }
+
+/**
+ * EU-Kleinunternehmer-Identifikationsnummer (§ 19a UStG): DE, neun Ziffern, EX.
+ * Gespeichert ohne Leerzeichen und Trennzeichen in Großbuchstaben: DE123456789EX.
+ */
+export function compactEuKuId(value: string): string {
+	return value.replace(/[\s.\-/]/g, "").toUpperCase();
+}
+
+export function isValidEuKuId(value: string): boolean {
+	return /^DE[0-9]{9}EX$/.test(compactEuKuId(value));
+}
+
+/** Ziffern und Zusatz (MWST, TVA oder IVA je Landessprache) einer Schweizer MWST-Nummer, oder null. */
+function parseChVatId(value: string): { digits: string; suffix: string } | null {
+	const v = value.toUpperCase().replace(/[\s.\-]/g, "");
+	const m = /^CHE([0-9]{9})(MWST|TVA|IVA)?$/.exec(v);
+	if (!m) return null;
+	return { digits: m[1]!, suffix: m[2] ?? "MWST" };
+}
+
+/**
+ * Prüfziffer der Unternehmens-Identifikationsnummer (UID) wie im UID-Register:
+ * Gewichte 5 4 3 2 7 6 5 4 über die ersten acht Ziffern, Prüfziffer 11 − (Summe mod 11),
+ * 11 wird zu 0, 10 kommt nicht vor (solche Nummern werden nicht vergeben).
+ */
+export function isValidChUid(digits: string): boolean {
+	if (!/^[0-9]{9}$/.test(digits)) return false;
+	const weights = [5, 4, 3, 2, 7, 6, 5, 4];
+	let sum = 0;
+	for (let i = 0; i < 8; i++) sum += Number(digits[i]) * weights[i]!;
+	const check = 11 - (sum % 11);
+	if (check === 10) return false;
+	return (check === 11 ? 0 : check) === Number(digits[8]);
+}
+
+/** Schweizer MWST-Nummer: CHE-123.456.789 MWST (auch TVA oder IVA), Prüfziffer wie im UID-Register. */
+export function isValidChVatId(value: string): boolean {
+	const p = parseChVatId(value);
+	return !!p && isValidChUid(p.digits);
+}
+
+/** Schreibweise wie im UID-Register: CHE-123.456.789 MWST; ohne Zusatz wird MWST ergänzt. */
+export function formatChVatId(value: string): string {
+	const p = parseChVatId(value);
+	if (!p) return value.trim();
+	const d = p.digits;
+	return `CHE-${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)} ${p.suffix}`;
+}

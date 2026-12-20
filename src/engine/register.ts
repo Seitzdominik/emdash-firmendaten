@@ -365,7 +365,9 @@ export interface FieldDef {
 	/** Leerer Wert wird aus anderen Angaben gebildet. */
 	derived?: "maps";
 	/** Eigene Prüfung mit Normalisierung (checks.ts), statt pattern. */
-	check?: "iban" | "bic" | "tax_number";
+	check?: "iban" | "bic" | "tax_number" | "eu_ku_id" | "ch_vat_id";
+	/** Gilt nur, wenn dieses andere Feld befüllt ist (etwa der Steuervertreter zur MWST-Nummer). */
+	requires?: string;
 	/** Höchstlänge; Standard 300, mehrzeilig 2000. */
 	max?: number;
 }
@@ -606,6 +608,34 @@ export const FIELDS = {
 		check: "tax_number",
 		max: 20,
 		help: "Vom Finanzamt vergeben, etwa 12/345/67890. Steht nicht im Impressum, nur auf Rechnungen. Dort ist sie Pflicht, wenn keine USt-IdNr. angegeben ist.",
+	},
+	eu_ku_id: {
+		label: "EU-Kleinunternehmer-Identifikationsnummer",
+		type: "text",
+		section: "tax",
+		basis: "§ 19a UStG",
+		when: { vat_status: ["small_business"] },
+		check: "eu_ku_id",
+		max: 20,
+		help: "Format DE123456789EX. Nur nötig, wenn du die Kleinunternehmerregelung auch in anderen EU-Ländern nutzt; das Bundeszentralamt für Steuern vergibt sie auf Antrag. Steht dann auf Rechnungen in diese Länder.",
+	},
+	ch_vat_id: {
+		label: "Schweizer MWST-Nummer",
+		type: "text",
+		section: "tax",
+		basis: "Art. 26 MWSTG",
+		check: "ch_vat_id",
+		max: 24,
+		help: "Format CHE-123.456.789 MWST. Nur, wenn du in der Schweiz für die Mehrwertsteuer registriert bist, etwa für Lieferungen an Schweizer Privatkunden. Die Prüfziffer wird wie im UID-Register geprüft.",
+	},
+	ch_tax_rep: {
+		label: "Steuervertreter in der Schweiz",
+		type: "textarea",
+		section: "tax",
+		basis: "Art. 67 MWSTG",
+		requires: "ch_vat_id",
+		max: 500,
+		help: "Name und Anschrift, je Angabe eine Zeile. Unternehmen ohne Sitz in der Schweiz brauchen für die MWST-Registrierung einen Vertreter dort.",
 	},
 	small_business_note: {
 		label: "Kleinunternehmer-Hinweis",

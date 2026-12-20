@@ -146,6 +146,8 @@ if (!seller.ready) {
 	// seller.missing: [{ key, label, basis }], etwa „Steuernummer oder USt-IdNr.“
 }
 seller.name;  seller.address.lines;  seller.tax.taxNumber;  seller.bank?.iban;
+seller.tax.euKuId;  seller.tax.chVatId;  seller.tax.chTaxRep;  // seit 0.3.0, leer = ""
+seller.profile.sellsToConsumers;                               // seit 0.3.0, true | false | null
 fd.text("Rechnung von {undt.company_name}");  // Platzhalter wie überall
 ```
 
@@ -167,8 +169,37 @@ fd.text("Rechnung von {undt.company_name}");  // Platzhalter wie überall
 - **Tests:** `readFirmendaten({ snapshot })` nimmt einen Schnappschuss direkt, ohne Datenbank.
 - **Paket:** in der `package.json` des anderen Plugins `emdash-firmendaten` als Peer-Abhängigkeit eintragen,
   damit es dieselbe Installation nutzt wie die Website.
+- **Version:** `seller.v` ist seit 0.3.0 `2`. Neue Angaben kommen nur dazu, nichts wird umbenannt. Ein Stand
+  mit Version 1 wird von `sellerForInvoice()` mit leeren neuen Feldern ergänzt (`sellsToConsumers` dann
+  `null`, bis der Schnappschuss beim nächsten Seitenaufruf neu berechnet ist).
+- **Verkauf an Verbraucher:** `profile.sellsToConsumers` ist `true` oder `false`, sobald gespeichert wurde (die
+  Frage steht auf „nein“, bis jemand sie ändert; ob sie bewusst beantwortet wurde, speichert Firmendaten nicht).
+  `null` heißt unbekannt: noch nichts gespeichert oder ein Stand aus 0.2.x vor der Neuberechnung.
+- **Steuervertreter:** `tax.chTaxRep` hat Zeilenumbrüche (`\n`), je Zeile eine Angabe. Leer, solange keine
+  MWST-Nummer eingetragen ist.
 
-Steuernummer (`{undt.tax_number}`) und Bankverbindung (`{undt.bank_account_holder}`, `{undt.bank_iban}`,
+### Direktlinks in die Firmendaten
+
+Fehlt eine Angabe, kann das andere Plugin direkt auf das Feld verlinken:
+
+```ts
+import { firmendatenAdminLink } from "emdash-firmendaten/server";
+
+firmendatenAdminLink({ field: "vat_id" });   // "/_emdash/admin/plugins/firmendaten#feld=vat_id"
+firmendatenAdminLink({ section: "tax" });    // "/_emdash/admin/plugins/firmendaten#bereich=tax"
+firmendatenAdminLink({ field: "vat_status" }); // Frage der Rechtsform-Karte
+```
+
+`#feld=<key>` öffnet *Firma*, wechselt auf die Karte des Felds, holt es in Sicht und setzt den Fokus, einmal je
+Hash-Wechsel. `#bereich=<abschnitt|karte>` öffnet die Karte am Abschnitt. Erlaubt sind nur Schlüssel aus dem
+Register (`missing[].key` passt direkt, außer `tax_id` und `firmendaten`: dafür `{ section: "tax" }` bzw. ohne
+Hash). Fragen der Rechtsform-Karte (`vat_status`, `sells_to_consumers`, `legal_form` …) gehen über `#feld=` wie
+Felder: die Karte über den Reitern klappt auf, die Frage bekommt den Fokus; gilt sie gerade nicht (etwa
+`vsbg_participation` ohne Verbraucher), bleibt es bei der Karte. Unbekannte Schlüssel wirft `firmendatenAdminLink()`; im Admin werden sie ignoriert. Gilt ein Feld gerade
+nicht (Rechtsform, Profil), öffnet sich nur die Karte. Ohne Administratorrechte gibt es nur die Kontaktangaben.
+
+Steuernummer (`{undt.tax_number}`), EU-KU-ID (`{undt.eu_ku_id}`), Schweizer MWST-Nummer (`{undt.ch_vat_id}`),
+Steuervertreter (`{undt.ch_tax_rep}`) und Bankverbindung (`{undt.bank_account_holder}`, `{undt.bank_iban}`,
 `{undt.bank_bic}`, `{undt.bank_name}`) stehen nicht im Impressum und nicht im JSON-LD. Als Platzhalter erscheinen
 sie nur dort, wo sie jemand bewusst einsetzt.
 
@@ -215,6 +246,10 @@ werden beim Laden migriert, falls sich das Datenmodell ändert.
 Von 0.1.x auf 0.2.0: nichts zu tun. Die Verkäuferangaben für Rechnungen werden beim ersten Seitenaufruf oder
 beim Öffnen der Firmendaten aus den gespeicherten Angaben nachgezogen. Zurück auf 0.1.x geht nur, solange
 weder Steuernummer noch Bankverbindung eingetragen sind (0.1.x lehnt die neuen Felder als unbekannt ab).
+
+Von 0.2.x auf 0.3.0: nichts zu tun. Die Verkäuferangaben werden beim nächsten Seitenaufruf auf Version 2
+gebracht; bis dahin ergänzt `sellerForInvoice()` die neuen Felder leer. Zurück auf 0.2.x geht nur, solange
+weder EU-KU-ID noch MWST-Nummer noch Steuervertreter eingetragen sind.
 
 ## Entwicklung
 

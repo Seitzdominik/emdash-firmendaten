@@ -36,8 +36,9 @@ export function Select<T extends string>(props: {
 }
 
 /** Schalter mit Titel und optionaler Erklärung. */
-export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: React.ReactNode; help?: React.ReactNode; disabled?: boolean }) {
-	const id = useId();
+export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: React.ReactNode; help?: React.ReactNode; disabled?: boolean; id?: string }) {
+	const auto = useId();
+	const id = props.id ?? auto;
 	return (
 		<div className="fd-toggle">
 			<input
