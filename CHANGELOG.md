@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unveröffentlicht)
+## 0.3.0 (2026-12-20)
 
 Steuerangaben für Verkäufe ins EU-Ausland und in die Schweiz, Direktlinks für andere Plugins.
 
@@ -24,7 +24,7 @@ Steuerangaben für Verkäufe ins EU-Ausland und in die Schweiz, Direktlinks für
 - `emdash-firmendaten/server` exportiert zusätzlich `isValidEuKuId`, `compactEuKuId`, `isValidChVatId`,
   `formatChVatId`.
 - Behoben: In schmalen Ansichten lag die Seitennavigation über dem Inhalt (Reihenfolge der CSS-Regeln).
-- Hinweis: Zurück auf 0.2.x nur, solange keines der neuen Felder befüllt ist.
+- Kein Rückweg auf 0.2: Nach dem Update liest 0.2 die Daten nicht mehr.
 
 ## 0.2.0 (2026-12-14)
 

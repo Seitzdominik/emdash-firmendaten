@@ -248,8 +248,8 @@ beim Öffnen der Firmendaten aus den gespeicherten Angaben nachgezogen. Zurück 
 weder Steuernummer noch Bankverbindung eingetragen sind (0.1.x lehnt die neuen Felder als unbekannt ab).
 
 Von 0.2.x auf 0.3.0: nichts zu tun. Die Verkäuferangaben werden beim nächsten Seitenaufruf auf Version 2
-gebracht; bis dahin ergänzt `sellerForInvoice()` die neuen Felder leer. Zurück auf 0.2.x geht nur, solange
-weder EU-KU-ID noch MWST-Nummer noch Steuervertreter eingetragen sind.
+gebracht; bis dahin ergänzt `sellerForInvoice()` die neuen Felder leer. Kein Rückweg auf 0.2: Nach dem Update
+liest 0.2 die Daten nicht mehr.
 
 ## Entwicklung
 
