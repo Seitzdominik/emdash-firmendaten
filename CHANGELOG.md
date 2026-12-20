@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (2026-12-21)
+
+- `BANNER_SCRIPT` wird aus `emdash-firmendaten/astro` exportiert. Damit kann eine Seite das Infobanner-Skript in
+  einer Content-Security-Policy per Hash erlauben (etwa auf Kasse und Konto im Starter). Der Text ist fest, gleich
+  für Fragment und Baustein und enthält kein „</“; ein Test hält das fest.
+
 ## 0.3.0 (2026-12-20)
 
 Steuerangaben für Verkäufe ins EU-Ausland und in die Schweiz, Direktlinks für andere Plugins.

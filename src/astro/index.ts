@@ -32,3 +32,8 @@ export { Hours as Oeffnungszeiten, HoursToday as HeuteGeoeffnet, OpenNow as Jetz
 export { default as FirmendatenText } from "./FirmendatenText.astro";
 export { default as Blocks } from "./Blocks.astro";
 export { getFirmendaten, type Firmendaten } from "./data";
+/**
+ * Text des Infobanner-Skripts, genau so, wie es als Fragment bzw. im Baustein ausgeliefert wird.
+ * Für eine Content-Security-Policy mit Hash ('sha256-…'); der Text ist fest und enthält kein „</“.
+ */
+export { BANNER_SCRIPT } from "../engine/banner";

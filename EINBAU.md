@@ -131,6 +131,21 @@ Ein Plugin kann den Route-Cache von Astro nicht leeren. Route-Cache aus lassen o
 sonst zeigen Seiten nach dem Speichern noch alte Firmendaten. „Heute geöffnet“, „Jetzt geöffnet“ und das
 Infobanner rechnen im Browser nach und bleiben auch auf gecachten Seiten richtig.
 
+**Content-Security-Policy:** Das Infobanner bringt ein kleines Inline-Skript mit (Schließen-Knopf, Zeitraum).
+Seiten mit `script-src` ohne `'unsafe-inline'` erlauben es per Hash. Der Text ist fest und kommt als Export:
+
+```ts
+import { BANNER_SCRIPT } from "emdash-firmendaten/astro";
+const hash = `'sha256-${createHash("sha256").update(BANNER_SCRIPT).digest("base64")}'`;
+```
+
+`createHash` kommt aus `node:crypto` (auf Cloudflare mit `nodejs_compat`); ohne das geht es auch mit
+`crypto.subtle.digest("SHA-256", …)`.
+
+Jede Änderung am Skript ändert auch den Hash; Projekte mit CSP müssen ihn dann neu übernehmen. Deshalb den Hash
+wie oben aus `BANNER_SCRIPT` selbst ausrechnen und keinen festen Wert eintragen, dann passt er nach jedem Update
+von allein. Ändert sich der Text in einer neuen Version, steht das zusätzlich im CHANGELOG.
+
 ## 8. Für andere Plugins
 
 Andere Plugins im selben Worker (etwa `emdash-commerce` für Rechnungen) lesen die Firmendaten über
