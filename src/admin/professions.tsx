@@ -81,7 +81,7 @@ function DirectoryLink({ href }: { href: string }) {
 	if (!/^https:\/\//.test(href)) return null;
 	return (
 		<a className="fd-linkbtn" href={href} target="_blank" rel="noopener noreferrer">
-			Zuständige Kammer prüfen<span className="fd-sr"> (öffnet in neuem Tab)</span>
+			Zuständige Kammer prüfen<span className="eda-sr"> (öffnet in neuem Tab)</span>
 		</a>
 	);
 }

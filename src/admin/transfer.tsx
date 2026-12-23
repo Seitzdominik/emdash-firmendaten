@@ -194,7 +194,7 @@ export function TransferPage(props: {
 										ref={input}
 										type="file"
 										accept="application/json,.json"
-										className="fd-sr"
+										className="eda-sr"
 										disabled={busy}
 										onChange={(e) => void choose(e.target.files?.[0])}
 									/>
