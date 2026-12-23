@@ -12,11 +12,11 @@ import * as React from "react";
 import { audit } from "../engine/audit";
 import { parseDeepLink } from "../engine/deeplink";
 import type { EditorRole, ModuleKey, Modules } from "../engine/modules";
-import { COMPANY_TABS, FIELD_KEYS, FIELDS, tabOf, type CompanyTab, type FieldDef, type FieldKey, type Profile } from "../engine/register";
+import { COMPANY_TABS, FIELD_KEYS, FIELDS, tabOf, type CompanyTab, type FieldDef, type FieldKey, type Profile, type SectionKey } from "../engine/register";
 import { validateData, type FirmendatenData, type ValidationIssue } from "../engine/schema";
 import { companyState, createStore, suggestions } from "../engine/store";
 import { onboardingSteps, todoItems } from "../engine/todo";
-import { CompanyPage } from "./company";
+import { CompanyPage, type OpenSections } from "./company";
 import { EmbedPage } from "./embed";
 import { LegalPagesSection, type LegalStatus } from "./legal";
 import { BannerPage, FaqPage, HoursPage, PricesPage, SeoPage, SettingsPage, SocialPage, type ModuleProps } from "./modules";
@@ -68,7 +68,7 @@ function jumpTo(jump: Jump, root: HTMLElement | null): void {
 	} else if (jump.kind === "section") {
 		const el = document.getElementById(`fd-s-${jump.section}`);
 		el?.scrollIntoView({ block: "start" });
-		(el?.querySelector<HTMLElement>("button[aria-expanded]") ?? el)?.focus({ preventScroll: true });
+		(el?.querySelector<HTMLElement>("button.eda-group__headbtn") ?? el)?.focus({ preventScroll: true });
 	} else if (jump.kind === "question" || jump.kind === "legal") {
 		// Gilt die Frage gerade nicht (etwa Streitschlichtung ohne Verbraucher), bleibt es bei der Card.
 		const question = jump.kind === "question" ? document.getElementById(`fd-p-${jump.question}`) : null;
@@ -108,6 +108,8 @@ function FirmendatenPage() {
 	const [legal, setLegal] = React.useState<{ status: LegalStatus | null; loading: boolean; error: string }>({ status: null, loading: false, error: "" });
 	const [onboarding, setOnboarding] = React.useState<Onboarding>({ skipped: false, done: true });
 	const [legalOpen, setLegalOpen] = React.useState(false);
+	const [openSections, setOpenSections] = React.useState<OpenSections>({});
+	const setSectionOpen = React.useCallback((section: SectionKey, open: boolean) => setOpenSections((s) => (s[section] === open ? s : { ...s, [section]: open })), []);
 
 	/** Rechtsseiten prüfen (liest die verknüpften Inhalte, nur auf Anfrage). */
 	const checkLegal = React.useCallback(async () => {
@@ -185,9 +187,11 @@ function FirmendatenPage() {
 		setPage(id);
 		if (to.tab) setTab(to.tab);
 		if (to.jump?.kind === "question" || to.jump?.kind === "legal") setLegalOpen(true);
+		if (to.jump?.kind === "field") setSectionOpen(FIELDS[to.jump.field].section, true);
+		if (to.jump?.kind === "section") setSectionOpen(to.jump.section, true);
 		setJump(to.jump ?? null);
 		if (!to.jump) scrollToTop();
-	}, []);
+	}, [setSectionOpen]);
 	/** Wechsel durch die Person: Meldung und Direktlink in der Adresse sind damit erledigt. */
 	const go = React.useCallback(
 		(id: PageId, to?: { tab?: CompanyTab; jump?: Jump }) => {
@@ -473,6 +477,8 @@ function FirmendatenPage() {
 							applyValues={applyValues}
 							legalOpen={legalOpen}
 							setLegalOpen={setLegalOpen}
+							openSections={openSections}
+							setSectionOpen={setSectionOpen}
 							setProfile={setProfile}
 						/>
 					) : null}

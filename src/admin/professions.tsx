@@ -5,6 +5,7 @@
 import * as React from "react";
 import { STATES } from "../engine/register";
 import { BERUFE_STAND, canApplyChamber, chamberSuggestion, chamberValues, permits, professionFor, rules, titleGroups, type RuleLine } from "../engine/professions";
+import { Button } from "./ui";
 
 const OTHER = "__other";
 const GROUPS = titleGroups();
@@ -98,9 +99,9 @@ export function ChamberBox(props: { company: Partial<Record<string, string>>; ed
 	};
 	const button = (id: string, label: string, disabled = false) =>
 		props.editable ? (
-			<button type="button" className="fd-btn fd-btn--sm" disabled={disabled} onClick={() => apply(id)}>
+			<Button size="sm" disabled={disabled} onClick={() => apply(id)}>
 				{label}
-			</button>
+			</Button>
 		) : null;
 
 	let body: React.ReactNode;
@@ -180,7 +181,7 @@ export function ChamberBox(props: { company: Partial<Record<string, string>>; ed
 			body = (
 				<>
 					<p className="fd-csuggest__text">In {land} gibt es mehrere Kammern. Maßgeblich ist der Ort deiner Niederlassung.</p>
-					<label className="fd-label" htmlFor="fd-chamber-choice">
+					<label className="eda-label" htmlFor="fd-chamber-choice">
 						Deine Kammer
 					</label>
 					<select id="fd-chamber-choice" className="fd-input fd-select" value={picked} onChange={(e) => setChoice(e.target.value)}>
@@ -217,8 +218,8 @@ export function PermitHelper(props: { editable: boolean; apply: (values: Record<
 	if (!props.editable) return null;
 	return (
 		<div className="fd-csuggest" role="group" aria-label="Erlaubnispflichtige Tätigkeit">
-			<label className="fd-label" htmlFor="fd-permit-choice">
-				Deine Tätigkeit <span className="fd-frow__optional">optional</span>
+			<label className="eda-label" htmlFor="fd-permit-choice">
+				Deine Tätigkeit <span className="fd-optional">optional</span>
 			</label>
 			<select id="fd-permit-choice" className="fd-input fd-select" value={choice} onChange={(e) => setChoice(e.target.value)}>
 				<option value="">— auswählen —</option>
@@ -230,9 +231,9 @@ export function PermitHelper(props: { editable: boolean; apply: (values: Record<
 			</select>
 			{permit ? <p className="fd-csuggest__text">Zuständig ist: {permit.authority}. Name und Anschrift der Stelle trägst du unten ein.</p> : null}
 			<div className="fd-csuggest__actions">
-				<button type="button" className="fd-btn fd-btn--sm" disabled={!permit?.note} onClick={() => permit?.note && props.apply({ permit_note: permit.note })}>
+				<Button size="sm" disabled={!permit?.note} onClick={() => permit?.note && props.apply({ permit_note: permit.note })}>
 					In „Erlaubnis nach“ übernehmen
-				</button>
+				</Button>
 			</div>
 		</div>
 	);

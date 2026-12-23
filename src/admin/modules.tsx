@@ -31,24 +31,25 @@ export interface ModuleProps<K extends ModuleKey> {
 const EMPTY_SLOT: Slot = { from: "", to: "" };
 const info = <K extends ModuleKey>(k: K, f: string) => MODULE_FIELDS[k][f] ?? { label: f };
 
-/** Feldzeile wie auf der Seite Firma: Bezeichnung links, Eingabe rechts. */
+/** Feld eines Bereichs: Beschriftung oben, darunter Eingabe und kurzer Hinweis. */
 function FRow(props: { label: string; htmlFor?: string; optional?: boolean; basis?: string; help?: React.ReactNode; error?: string; children: React.ReactNode }) {
+	const label = (
+		<>
+			{props.label}
+			{props.optional ? <span className="fd-optional"> optional</span> : null}
+		</>
+	);
 	return (
-		<div className="fd-frow">
-			<div className="fd-frow__label">
-				{props.htmlFor ? (
-					<label className="fd-frow__title" htmlFor={props.htmlFor}>
-						{props.label} {props.optional ? <span className="fd-frow__optional">optional</span> : null}
-					</label>
-				) : (
-					<span className="fd-frow__title">{props.label}</span>
-				)}
-				{props.basis ? <span className="fd-basis">{props.basis}</span> : null}
-			</div>
-			<div className="fd-frow__input">
-				{props.children}
-				{props.error ? <p className="fd-error">{props.error}</p> : props.help ? <p className="fd-help">{props.help}</p> : null}
-			</div>
+		<div className={`eda-field${props.error ? " eda-field--error" : ""}`}>
+			{props.htmlFor ? (
+				<label className="eda-label" htmlFor={props.htmlFor}>
+					{label}
+				</label>
+			) : (
+				<span className="eda-label">{label}</span>
+			)}
+			{props.children}
+			{props.error ? <p className="eda-error">{props.error}</p> : props.help ? <p className="eda-help">{props.help}</p> : null}
 		</div>
 	);
 }
@@ -241,7 +242,7 @@ export function HoursPage(props: ModuleProps<"hours"> & { onGoCompany: () => voi
 					</div>
 					<div className="fd-field" style={{ marginTop: 16 }}>
 						<label className="fd-label" htmlFor="fd-hours-note">
-							{info("hours", "note").label} <span className="fd-frow__optional">optional</span>
+							{info("hours", "note").label} <span className="fd-optional">optional</span>
 						</label>
 						<textarea
 							id="fd-hours-note"
@@ -377,7 +378,7 @@ export function HoursPage(props: ModuleProps<"hours"> & { onGoCompany: () => voi
 			<section className="fd-card">
 				<details className="fd-more" style={{ borderTop: 0, marginTop: 0, paddingTop: 0 }}>
 					<summary>Darstellung · „Uhr“, „geschlossen“, Sprache</summary>
-					<div className="fd-more__body fd-rows">
+					<div className="fd-more__body fd-fields">
 						<FRow label={info("hours", "suffix").label} htmlFor="fd-hours-suffix" error={props.errors.suffix}>
 							<input id="fd-hours-suffix" className="fd-input" style={{ maxWidth: 160 }} maxLength={20} value={v.suffix} onChange={(e) => props.set({ suffix: e.target.value })} />
 						</FRow>
@@ -465,7 +466,7 @@ export function PricesPage(props: ModuleProps<"prices">) {
 					</div>
 				</Section>
 				<Section title="Texte">
-					<div className="fd-rows">
+					<div className="fd-fields">
 						<FRow label={info("prices", "intro").label} htmlFor="fd-prices-intro" optional error={props.errors.intro}>
 							<textarea id="fd-prices-intro" className="fd-input" rows={3} maxLength={2000} value={v.intro} onChange={(e) => props.set({ intro: e.target.value })} />
 						</FRow>
@@ -586,7 +587,7 @@ export function SocialPage(props: ModuleProps<"social">) {
 					</div>
 				</Section>
 				<Section title="Darstellung">
-					<div className="fd-rows">
+					<div className="fd-fields">
 						<FRow label={info("social", "layout").label}>
 							<Seg label={info("social", "layout").label} value={v.layout} options={{ list: "Untereinander", row: "Nebeneinander" }} onChange={(x) => props.set({ layout: x })} />
 						</FRow>
@@ -663,7 +664,7 @@ export function FaqPage(props: ModuleProps<"faq">) {
 					</div>
 				</Section>
 				<Section title="Darstellung und Suchmaschinen">
-					<div className="fd-rows">
+					<div className="fd-fields">
 						<FRow label={info("faq", "style").label}>
 							<Seg label={info("faq", "style").label} value={v.style} options={{ details: "Aufklappbar", dl: "Ausgeschrieben" }} onChange={(x) => props.set({ style: x })} />
 						</FRow>
@@ -793,7 +794,7 @@ export function BannerPage(props: ModuleProps<"banner">) {
 				</p>
 			</Section>
 			<Section title="Inhalt">
-				<div className="fd-rows">
+				<div className="fd-fields">
 					<FRow label={info("banner", "type").label}>
 						<Seg label={info("banner", "type").label} value={v.type} options={BANNER_TYPES} onChange={(x) => props.set({ type: x })} />
 					</FRow>
@@ -888,7 +889,7 @@ export function SeoPage(props: ModuleProps<"seo">) {
 	return (
 		<div className="fd-mgrid">
 			<Section title="Strukturierte Daten" intro="Google liest Name, Anschrift, Kontakt, Öffnungszeiten und Profile aus einem JSON-LD-Block im Seitenkopf.">
-				<div className="fd-rows">
+				<div className="fd-fields">
 					<FRow label={info("seo", "output_mode").label}>
 						<Seg label={info("seo", "output_mode").label} value={on ? "always" : "never"} options={{ always: "Ausgeben", never: "Nicht ausgeben" }} onChange={(x) => props.set({ output_mode: x })} />
 					</FRow>

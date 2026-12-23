@@ -63,6 +63,9 @@ const type = (el: HTMLInputElement, value: string) =>
 		el.dispatchEvent(new Event("input", { bubbles: true }));
 	});
 
+const section = (k: string) => document.getElementById(`fd-s-${k}`)!;
+const isOpen = (k: string) => !section(k).querySelector<HTMLElement>(".eda-group__cardbody")!.hidden;
+
 describe("Navigation", () => {
 	it("Administratoren erreichen jede Seite", async () => {
 		await open();
@@ -96,7 +99,21 @@ describe("Direktlinks", () => {
 	});
 	it("#bereich= zeigt den Abschnitt", async () => {
 		await open({ hash: "#bereich=bank" });
-		expect(document.getElementById("fd-s-bank")).not.toBeNull();
+		expect(document.activeElement?.id).toBe("fd-s-bank");
+	});
+	it("#bereich= klappt eine vollständige Card auf und fokussiert ihren Kopf", async () => {
+		const data = company();
+		data.company = { ...data.company, vat_id: "DE123456789" };
+		await open({ data, hash: "#bereich=tax" });
+		const head = section("tax").querySelector<HTMLElement>("button.eda-group__headbtn")!;
+		expect(head.getAttribute("aria-expanded")).toBe("true");
+		expect(document.activeElement).toBe(head);
+	});
+	it("#feld= klappt die Card auf, auch bei seltenen Feldern", async () => {
+		await open({ hash: "#feld=dpo_name" });
+		expect(document.activeElement?.id).toBe("fd-f-dpo_name");
+		expect(section("privacy").querySelector("details")!.open).toBe(true);
+		expect(isOpen("privacy")).toBe(true);
 	});
 	it("Redakteure landen nicht auf fremden Feldern", async () => {
 		await open({ hash: "#feld=vat_id", rights: EDITOR });
@@ -138,6 +155,46 @@ describe("Entwurf und Speichern", () => {
 		expect(save.revision).toBe("r1");
 		expect(save.data.company.company_name).toBe("Neue GmbH");
 		expect(document.querySelector(".fd-msg--ok, .fd-msg--warn")?.textContent).toContain("Gespeichert");
+	});
+});
+
+describe("Abschnitte auf Firma", () => {
+	const filled = () => {
+		const data = company();
+		data.company = { ...data.company, vat_id: "DE123456789", representatives: "Erika Muster" };
+		return data;
+	};
+	it("mit Lücken offen und mit Hinweis, vollständig zu und mit Zusammenfassung", async () => {
+		await open({ data: filled(), hash: "#bereich=steuer" });
+		await goTo("Firma");
+		await act(async () => document.getElementById("fd-firma-tab-tax")!.click());
+		expect(isOpen("register")).toBe(true);
+		expect(section("register").textContent).toContain("2 Pflichtangaben fehlen");
+		expect(isOpen("tax")).toBe(false);
+		expect(section("tax").querySelector(".eda-group__summary")!.textContent).toContain("USt-IdNr. DE123456789");
+	});
+	it("bleiben offen, während man die letzte Pflichtangabe einträgt", async () => {
+		await open({ hash: "#feld=vat_id" });
+		await type(document.getElementById("fd-f-vat_id") as HTMLInputElement, "DE123456789");
+		expect(isOpen("tax")).toBe(true);
+	});
+	it("lassen sich mit einem Prüffehler nicht schließen", async () => {
+		await open({ data: filled(), hash: "#feld=tax_number" });
+		await type(document.getElementById("fd-f-tax_number") as HTMLInputElement, "xx");
+		expect(section("tax").querySelector("button.eda-group__headbtn")).toBeNull();
+		expect(section("tax").textContent).toContain("1 Angabe prüfen");
+		const input = document.getElementById("fd-f-tax_number")!;
+		expect(input.getAttribute("aria-invalid")).toBe("true");
+		expect(document.getElementById(input.getAttribute("aria-describedby")!.split(" ").at(-1)!)?.className).toBe("eda-error");
+	});
+	it("Tabs per Tastatur", async () => {
+		await open({ hash: "#bereich=address" });
+		const first = document.getElementById("fd-firma-tab-address")!;
+		await act(async () => void first.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+		const next = document.getElementById("fd-firma-tab-contact")!;
+		expect(document.activeElement).toBe(next);
+		expect(next.getAttribute("aria-selected")).toBe("true");
+		expect(first.tabIndex).toBe(-1);
 	});
 });
 

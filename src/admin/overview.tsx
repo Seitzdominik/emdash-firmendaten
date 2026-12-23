@@ -73,7 +73,7 @@ export function OverviewPage(props: {
 	return (
 		<MainAside
 			asideLabel="Zu erledigen"
-			asideWidth="minmax(300px,1.3fr)"
+			asideWidth="minmax(280px,1fr)"
 			aside={
 				<Card title="Zu erledigen">
 					<p className="fd-formline">
