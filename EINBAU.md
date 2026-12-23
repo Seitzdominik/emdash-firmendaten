@@ -11,10 +11,10 @@ Lockfile mit 1.5 oder 1.6 bleibt dabei und löst eine Peer-Warnung aus. Deshalb 
 ## 1. Paket installieren
 
 ```bash
-npm install github:Seitzdominik/emdash-firmendaten#v0.2.0
+npm install github:Seitzdominik/emdash-firmendaten#v0.4.0
 ```
 
-In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.2.0"`.
+In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.4.0"`.
 `package.json` und `package-lock.json` committen, Cloudflare baut mit genau diesem Stand.
 
 Das Paket enthält TypeScript-Quelltext ohne Build-Schritt (wie `@emdash-cms/plugin-forms`). Vorausgesetzt
