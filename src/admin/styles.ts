@@ -108,6 +108,7 @@ position:relative;cursor:pointer;transition:background .15s}
 /* Meldungen */
 .fd-msg{border-radius:10px;padding:10px 14px;font-size:13px;border:1px solid}
 .fd-msg p{margin:0 0 8px}
+.fd-msg a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .fd-msg ul{margin:6px 0 0;padding-left:18px}
 .fd-msg--error{border-color:color-mix(in srgb,var(--eda-danger) 40%,transparent);background:color-mix(in srgb,var(--eda-danger) 7%,transparent)}
 .fd-msg--warn{border-color:color-mix(in srgb,var(--eda-warn) 45%,transparent);background:color-mix(in srgb,var(--eda-warn) 8%,transparent)}

@@ -113,7 +113,8 @@ Website, also aus dem Design-System.
 1. Deployen. Unter *Plugins* „Firmendaten“ bestätigen.
 2. *Firmendaten* öffnen. Auf einer neuen Seite zeigt die Übersicht eine Einrichtung in vier Schritten:
    Rechtsform, Fragen, Pflichtangaben, Impressum einbinden.
-3. *Einbinden*: Rechtsseiten verknüpfen oder mit „Seite anlegen“ einen Entwurf mit Baustein erzeugen.
+3. *Einbinden*: Rechtsseiten über „Vorhandene verknüpfen“ eintragen oder mit „Seite anlegen“ einen Entwurf mit
+   Baustein erzeugen.
 4. *Einstellungen*: nicht gebrauchte Bereiche abschalten und festlegen, wer die Angaben pflegen darf
    (Standard: Administratoren und Redakteure).
 
@@ -131,7 +132,7 @@ Ein Plugin kann den Route-Cache von Astro nicht leeren. Route-Cache aus lassen o
 sonst zeigen Seiten nach dem Speichern noch alte Firmendaten. „Heute geöffnet“, „Jetzt geöffnet“ und das
 Infobanner rechnen im Browser nach und bleiben auch auf gecachten Seiten richtig.
 
-**Content-Security-Policy:** Das Infobanner bringt ein kleines Inline-Skript mit (Schließen-Knopf, Zeitraum).
+**Content-Security-Policy:** Das Infobanner bringt ein kleines Inline-Skript mit (Schließen-Button, Zeitraum).
 Seiten mit `script-src` ohne `'unsafe-inline'` erlauben es per Hash. Der Text ist fest und kommt als Export:
 
 ```ts
@@ -266,8 +267,13 @@ Von 0.2.x auf 0.3.0: nichts zu tun. Die Verkäuferangaben werden beim nächsten 
 gebracht; bis dahin ergänzt `sellerForInvoice()` die neuen Felder leer. Kein Rückweg auf 0.2: Nach dem Update
 liest 0.2 die Daten nicht mehr.
 
+Von 0.3.x auf 0.4.0: nichts zu tun. Nur die Oberfläche im Admin ist neu, Daten und Schnittstellen bleiben gleich.
+
 ## Entwicklung
 
+- `src/admin/ui` ist eine Kopie der gemeinsamen Admin-Bausteine aus `emdash-smtp` und wird hier nicht geändert.
+  Aktualisieren: Dateien neu kopieren, Kopfzeile mit Commit anpassen, Prüfsummen in
+  `src/admin/__tests__/ui-copy.test.ts` erneuern.
 - Im Paket: `npm install`, `npm test` (Vitest), `npm run typecheck`, `npm run berufe:check`.
 - Im Testprojekt per Pfad einbinden: `.npmrc` mit `install-links=true` und
   `npm install ../emdash-firmendaten`. Dann installiert npm eine Kopie statt eines Symlinks, und `react` und

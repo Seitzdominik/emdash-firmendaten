@@ -1,6 +1,6 @@
 {
   "name": "emdash-firmendaten",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Firmendaten für EmDash: Pflichtangaben fürs Impressum, Öffnungszeiten, Preise, Social Media, FAQ, Infobanner und JSON-LD an einer Stelle, mit Platzhaltern {undt.key} im ganzen Inhalt.",
   "type": "module",
   "main": "src/index.ts",

@@ -64,7 +64,7 @@ export function LegalPagesSection(props: {
 			props.onLink(p.key, path);
 			setNote({
 				kind: "ok",
-				text: `Entwurf „${p.label}“ unter ${path} angelegt und verknüpft. Speichere die Firmendaten und veröffentliche die Seite.`,
+				text: `Entwurf „${p.label}“ unter ${path} angelegt und verknüpft.`,
 				href: `/_emdash/admin/content/${encodeURIComponent(target.collection)}/${encodeURIComponent(out.item.id)}`,
 			});
 		} catch (err) {
@@ -117,7 +117,12 @@ export function LegalPagesSection(props: {
 					) : null}
 					{note ? (
 						<div className={`fd-msg fd-msg--${note.kind}`} role={note.kind === "error" ? "alert" : "status"}>
-							{note.text} {note.href ? <a href={note.href}>Seite öffnen</a> : null}
+							{note.text}{" "}
+							{note.href ? (
+								<>
+									{props.dirty ? "Speichere die Firmendaten und veröffentliche die Seite." : "Jetzt noch die Seite veröffentlichen."} <a href={note.href}>Seite öffnen</a>
+								</>
+							) : null}
 						</div>
 					) : null}
 					{!props.status ? <p className="fd-help">{props.loading ? "Prüft die verknüpften Seiten …" : "Noch nicht geprüft."}</p> : null}

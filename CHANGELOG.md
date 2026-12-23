@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.4.0 (2026-12-23)
+
+Neue Oberfläche im Admin, im gleichen Rahmen wie Mail und Shop. Daten, Rechte, Ausgabe auf der Website,
+Platzhalter und Schnittstellen sind unverändert.
+
+- **Rahmen:** Navigation links, Speichern und Verwerfen oben in der Kopfzeile, ein Entwurf über alle Seiten.
+  Bausteine aus `emdash-smtp` (a7cbf5a) kopiert.
+- **Übersicht:** fehlende Pflichtangaben als Liste mit Rechtsgrundlage, Stand der Bereiche, Einrichtung in vier
+  Schritten wie bisher.
+- **Firma:** Abschnitte als Cards mit Zusammenfassung, offen bei Lücken und Fehlern. Beschriftung über dem Feld,
+  Feldbreite nach Inhalt, lange Erklärungen und Rechtsgrundlagen hinter dem Info-Button, Platzhalter per
+  Kopier-Button.
+- **Bereiche:** Vorschau in der Seitenspalte, Stand von Öffnungszeiten und Infobanner in der Kopfzeile.
+- **Einbinden:** Rechtsseiten als Zeilen, die den Editor öffnen; Hinweis nur bei Abweichung. Platzhalter gruppiert
+  mit Suche. Gibt es den Pfad schon, sagt „Seite anlegen“ das auf Deutsch und nennt den Weg zum Verknüpfen.
+- **Sichern & Übertragen:** Einspielen und Rückgängig machen fragen vorher nach.
+- Lässt sich nicht speichern, steht oben eine Liste der Angaben mit Sprung zum Feld, auch in den Bereichen.
+- Direktlinks (`#feld=`, `#bereich=`) funktionieren wie in 0.3 und klappen die passende Card auf.
+
 ## 0.3.1 (2026-12-21)
 
 - `BANNER_SCRIPT` wird aus `emdash-firmendaten/astro` exportiert. Damit kann eine Seite das Infobanner-Skript in
