@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/list.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 974330d (Branch vorlage-0.5.9), src/admin/ui/list.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
  * Listen nach UI-Leitfaden §4 und § 11.5: Gruppe mit Überschrift, feiner Linie und Card; jede Zeile mit Icon für die
  * Art, ganz klickbar (Hover, Stift bzw. Pfeil am Ende), Badges nur für Abweichungen.

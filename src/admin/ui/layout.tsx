@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/layout.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 974330d (Branch vorlage-0.5.9), src/admin/ui/layout.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
  * Seitenlayout (UI-Leitfaden § 11.1, ab 0.5.0): Hauptteil und Seitenspalte im Verhältnis 3:1, und die Card mit
  * Aktionen in der Titelleiste.

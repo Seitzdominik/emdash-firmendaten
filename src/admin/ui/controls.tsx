@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/controls.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 974330d (Branch vorlage-0.5.9), src/admin/ui/controls.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
  * Kleine Bedienelemente für alle EmDash-Plugins: Speicherstatus, Umschalter, Popover/Menü, Kopier-Button,
  * Baustein-Auswahl mit Icons, Format-Leiste, Feld mit Button. Ohne Abhängigkeit zum Plugin.
@@ -56,7 +56,23 @@ export function Segmented<T extends string>(props: { label: string; value: T; op
 	);
 }
 
+// ------------------------------------------------------------------ Schalter
+
+/**
+ * Schalter für an/aus (ab 0.5.9), wirkt sofort oder mit „Speichern“. Name über `label`; steht der Text schon als
+ * <label htmlFor> daneben, stattdessen `id` setzen.
+ */
+export function Switch(props: { checked: boolean; onChange: (v: boolean) => void; label?: string; id?: string; describedBy?: string; disabled?: boolean }) {
+	return <input type="checkbox" role="switch" className="eda-switch" id={props.id} aria-label={props.label} aria-describedby={props.describedBy} checked={props.checked} disabled={props.disabled} onChange={(e) => props.onChange(e.target.checked)} />;
+}
+
 // ------------------------------------------------------------------ Popover
+
+/** Um wie viele Pixel ein Fenster zur Seite rücken muss, damit es im Bereich liegt; zu breit = links bündig */
+export function popShift(left: number, right: number, areaLeft: number, areaRight: number): number {
+	const overRight = Math.max(0, right - areaRight);
+	return Math.round(Math.max(areaLeft - left, -overRight)) || 0;
+}
 
 /**
  * Kleines Popover an einem Button: Escape und Klick daneben schließen, der Fokus springt ins Popover und danach
@@ -104,6 +120,23 @@ export function Popover(props: {
 			document.removeEventListener("keydown", onKey);
 		};
 	}, [open, close, props.initialFocus]);
+	// Ragt das Fenster seitlich aus der Plugin-Seite (schmal oder in der Seitenspalte), rückt es hinein
+	React.useLayoutEffect(() => {
+		if (!open) return;
+		const fit = () => {
+			const el = box.current;
+			if (!el) return;
+			el.style.maxWidth = el.style.translate = "";
+			const area = (el.closest(".eda-split__aside--scroll,dialog,.eda") ?? document.documentElement).getBoundingClientRect();
+			if (el.offsetWidth > area.width) el.style.maxWidth = `${area.width}px`;
+			const r = el.getBoundingClientRect();
+			const shift = popShift(r.left, r.right, area.left, area.right);
+			if (shift) el.style.translate = `${shift}px`;
+		};
+		fit();
+		window.addEventListener("resize", fit);
+		return () => window.removeEventListener("resize", fit);
+	}, [open]);
 	const role = props.role ?? "dialog";
 	return (
 		<span className={`eda-pop-wrap${props.wrapClassName ? ` ${props.wrapClassName}` : ""}`}>

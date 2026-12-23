@@ -24,8 +24,7 @@ import { fieldTexts, fieldWidth, sectionSummary, type FieldTexts } from "./field
 import { Field, Select, Toggle } from "./fields";
 import type { Rights } from "./pages";
 import { ChamberBox, PermitHelper, ProfessionInput } from "./professions";
-import { panelId, TabBar, tabId } from "./tabs";
-import { Button, Card, Chip, CopyButton, ListGroup, ListGroupStack } from "./ui";
+import { Button, Card, Chip, CopyButton, ListGroup, ListGroupStack, TabBar, tabId, tabPanelId } from "./ui";
 
 /** Von Hand auf- oder zugeklappte Abschnitte; ohne Eintrag entscheidet der Inhalt. Gilt, bis die Seite neu lädt. */
 export type OpenSections = Partial<Record<SectionKey, boolean>>;
@@ -68,7 +67,7 @@ export function CompanyPage(props: CompanyProps) {
 					return { id: t, label: state.tabs[t].label, badge: n, badgeLabel: missingText(n) };
 				})}
 			/>
-			<div role="tabpanel" id={panelId(TABS)} aria-labelledby={tabId(TABS, active)} className="fd-stack">
+			<div role="tabpanel" id={tabPanelId(TABS)} aria-labelledby={tabId(TABS, active)} className="fd-stack">
 				{!rights.manage ? <p className="fd-help">Du kannst die Kontaktangaben ändern. Alles andere pflegen Administratoren.</p> : null}
 				<ListGroupStack>
 					{sections.map((section) => (

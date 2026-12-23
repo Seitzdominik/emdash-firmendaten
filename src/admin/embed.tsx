@@ -124,7 +124,7 @@ export function EmbedPage(props: { data: FirmendatenData }) {
 		});
 	return (
 		<>
-			<Card flush className="fd-flush" title="Bausteine im Editor" intro="Im Seiteneditor „/“ tippen und den Namen eingeben. Die Angaben bleiben von selbst aktuell.">
+			<Card flush title="Bausteine im Editor" intro="Im Seiteneditor „/“ tippen und den Namen eingeben. Die Angaben bleiben von selbst aktuell.">
 				<ul className="eda-rows">
 					{BLOCKS.map((b) => (
 						<ListRow key={b.type} title={`/${b.label}`} sub={b.description} badges={<CopyButton text={b.label} label={`Namen „${b.label}“ kopieren`} />} />

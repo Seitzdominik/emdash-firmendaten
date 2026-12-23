@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/info.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 974330d (Branch vorlage-0.5.9), src/admin/ui/info.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
  * Info-Button (UI-Leitfaden § 11.4, ab 0.5.0): i im Kreis, öffnet ein kleines Popover mit Erklärung. Per Tastatur
  * erreichbar (Enter/Leertaste öffnen, der Fokus springt ins Popover, Escape und Klick daneben schließen, der Fokus

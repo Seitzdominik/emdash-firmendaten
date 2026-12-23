@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/toolbar.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 974330d (Branch vorlage-0.5.9), src/admin/ui/toolbar.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
  * Werkzeugleiste über einer Liste (UI-Leitfaden § 11.5, ab 0.5.0): links die Suche, daneben Filter-Chips (anklicken
  * zum Wählen, × zum Entfernen), rechts die Sortierung. Dazu Helfer, die Suche, Filter und Sortierung im Hash halten,

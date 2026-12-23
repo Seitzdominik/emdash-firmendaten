@@ -3,7 +3,7 @@
  */
 import * as React from "react";
 import type { FieldWidth } from "./field-view";
-import { Card, InfoButton } from "./ui";
+import { Card, InfoButton, Switch } from "./ui";
 
 export function Select<T extends string>(props: {
 	id?: string;
@@ -87,27 +87,13 @@ export function Field(props: {
 	);
 }
 
-/** Nur der Schalter, etwa am Ende einer Listenzeile; `label` steht dort schon sichtbar daneben. */
-export function Switch(props: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
-	return <input type="checkbox" role="switch" className="fd-switch" aria-label={props.label} checked={props.checked} disabled={props.disabled} onChange={(e) => props.onChange(e.target.checked)} />;
-}
-
 /** Schalter mit Titel, kurzer Erklärung und wahlweise mehr hinter dem Info-Button. */
 export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: React.ReactNode; info?: React.ReactNode; disabled?: boolean; id?: string }) {
 	const auto = React.useId();
 	const id = props.id ?? auto;
 	return (
 		<div className="fd-toggle">
-			<input
-				id={id}
-				type="checkbox"
-				role="switch"
-				className="fd-switch"
-				checked={props.checked}
-				disabled={props.disabled}
-				aria-describedby={props.help ? `${id}-help` : undefined}
-				onChange={(e) => props.onChange(e.target.checked)}
-			/>
+			<Switch id={id} checked={props.checked} disabled={props.disabled} describedBy={props.help ? `${id}-help` : undefined} onChange={props.onChange} />
 			<div className="fd-toggle__text">
 				<div className="eda-label-row">
 					<label htmlFor={id} className="fd-toggle__title">

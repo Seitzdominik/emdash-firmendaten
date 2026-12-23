@@ -87,7 +87,6 @@ export function LegalPagesSection(props: {
 	return (
 		<Card
 			flush
-			className="fd-flush"
 			title="Rechtsseiten"
 			intro="Welche Seite die Rechtstexte zeigt und ob dort alles stimmt."
 			actions={

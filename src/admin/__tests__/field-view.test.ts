@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FIELD_KEYS, FIELDS, type FieldDef, type FieldKey } from "../../engine/register";
 import { fieldTexts, fieldWidth, sectionSummary } from "../field-view";
 import { issueTarget, PAGES, visiblePages } from "../pages";
-import { tabEdges, tabKeyTarget, tabScrollLeft } from "../tabs";
+import { tabEdges, tabKeyTarget, tabScrollLeft } from "../ui/tabs";
 import { defaultSettings } from "../../engine/modules";
 
 describe("Feldbreiten", () => {

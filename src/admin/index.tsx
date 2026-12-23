@@ -440,7 +440,7 @@ function FirmendatenPage() {
 					{listed.length ? (
 						<section className="eda-card" role="alert" aria-label="Zu korrigieren">
 							<p className="fd-listhead">Bitte korrigiere {plural(listed.length, "eine Angabe", `${listed.length} Angaben`)}, dann kannst du speichern.</p>
-							<ActionList items={listed.map((i) => ({ tone: "error", title: issueText(i), meta: issueTarget(i.path).where, onClick: () => openIssue(i), actionLabel: "Zur Angabe" }))} />
+							<ActionList items={listed.map((i) => ({ tone: "error", toneLabel: "Fehler", title: issueText(i), meta: issueTarget(i.path).where, onClick: () => openIssue(i), actionLabel: "Zur Angabe" }))} />
 						</section>
 					) : null}
 					{current.id === "uebersicht" ? (

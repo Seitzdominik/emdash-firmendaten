@@ -39,6 +39,8 @@ const TONE: Record<AuditIssue["level"], ActionTone> = { error: "error", warning:
 export function todoRow(i: TodoItem, open: (i: TodoItem) => void): ActionRowProps {
 	const row: ActionRowProps = {
 		tone: TONE[i.level],
+		// Standard wäre „Blockiert den Betrieb“; die Website läuft auch mit Lücken
+		toneLabel: i.level === "error" ? "Pflichtangabe" : undefined,
 		title: i.title,
 		// Bei mehreren fehlenden Angaben steht dort, welche; sonst genügt die Rechtsgrundlage
 		meta: [i.action === "complete" || !i.law ? i.desc : "", i.law, i.adminOnly ? "Nur Administratoren" : ""].filter(Boolean).join(" · "),

@@ -7,6 +7,8 @@ export const ADMIN_CSS = `
 .fd-page{display:flex;flex-direction:column;gap:16px;min-width:0}
 .fd-page:focus{outline:none}
 .fd-start{align-self:flex-start}
+/* Lange Buttons brechen schmal um, statt aus der Card zu ragen */
+@container edamain (max-width:560px){.fd .fd-start{max-width:100%;white-space:normal;text-align:left}}
 .fd-listhead{margin:0;font-weight:600}
 .fd-loading{color:var(--eda-sub)}
 .fd-formline{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin:-6px 0 0;font-size:13px;color:var(--eda-sub)}
@@ -19,29 +21,12 @@ export const ADMIN_CSS = `
 
 .fd-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 
-/* Tab-Leiste wie in Commerce */
-.fd-tabs{display:flex;flex-wrap:nowrap;column-gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;box-shadow:inset 0 -1px 0 var(--eda-line);scroll-margin-top:calc(var(--eda-head-h,84px) + 12px)}
-.fd-tabs.is-cut-start{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px);mask-image:linear-gradient(to right,transparent,#000 40px)}
-.fd-tabs.is-cut-end{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
-.fd-tabs.is-cut-start.is-cut-end{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
-.fd-tabs [role="tab"]{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:8px 12px;border:0;border-bottom:2px solid transparent;background:none;color:var(--eda-sub);font:inherit;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
-.fd-tabs [role="tab"]:hover{color:var(--eda-text)}
-.fd-tabs [role="tab"].is-active{color:var(--eda-text);border-bottom-color:var(--eda-brand)}
-.fd-tabs [role="tab"]:focus-visible{outline:2px solid var(--eda-brand);outline-offset:-2px;border-radius:4px}
-
 /* Felder: Beschriftung oben, Breite nach Inhalt (ch = Breite einer Ziffer, dazu Innenabstand) */
-.fd .eda-group--card{overflow:visible}
-@container edamain (max-width:560px){.fd .eda-group--card .eda-group__headbtn{flex-wrap:wrap;row-gap:4px}.fd .eda-group--card .eda-group__name{flex:1 1 0;max-width:none;white-space:normal}.fd .eda-group--card .eda-group__summary{flex:0 1 100%;margin:0;padding:0;text-align:left}.fd .eda-group--card button .eda-group__summary{padding-left:24px}}
 .fd-fields{display:flex;flex-direction:column;gap:18px;min-width:0}
 .fd-pair{display:flex;flex-wrap:wrap;gap:18px 20px;align-items:flex-start}
 .fd-pair>.eda-field{max-width:100%}
 .fd-pair:has(.eda-info)>.eda-field>.eda-label-row{min-height:28px}
 @container edamain (max-width:720px){.fd-pair:not(:has(>.fd-w--xs)){flex-direction:column}}
-/* Info-Fenster an der Zeile der Beschriftung ausrichten, sonst läuft es schmal rechts aus dem Bild */
-.fd :is(.eda-label-row,.eda-card__title){position:relative}
-.fd :is(.eda-label-row,.eda-card__title) .eda-info{position:static}
-.fd :is(.eda-label-row,.eda-card__title) .eda-info__pop{width:min(340px,calc(100cqw - 34px))}
-@container edamain (max-width:460px){.fd .fd-toggle .eda-info__pop{left:-50px}}
 .fd-field__row{display:flex;gap:6px;align-items:center;min-width:0}
 .fd-field__row>.fd-input,.fd-field__row>.fd-profession{width:var(--fd-w);max-width:100%;flex:0 1 auto}
 .fd-field__row>.eda-copy{flex:none}
@@ -67,24 +52,21 @@ export const ADMIN_CSS = `
 .fd-details>summary small{font-weight:400;font-size:12px}
 .fd-details>.fd-fields{padding-top:14px}
 
-/* Cards mit Zeilen: Info-Fenster und Menüs dürfen herausragen; Untertitel brechen um statt abzuschneiden */
-.fd .fd-flush{overflow:visible}
-.fd-flush>.eda-rows>li:last-child>.eda-row{border-radius:0 0 11px 11px}
+/* Listen in Cards. Feste Zeilen (nur Schalter oder Kopieren) haben keine leere Spalte für den Stift */
 .fd-flush__notes{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
 .fd-flush__notes+.eda-rows{border-top:1px solid var(--eda-line)}
 .fd-sum{font-size:13px;color:var(--eda-sub)}
+/* Die Vorlage bricht Untertitel erst unter 560px um; bei uns stehen dort Pfad und Zustand, die auch breit ganz lesbar sein müssen */
 .fd .eda-row__sub{white-space:normal;overflow-wrap:anywhere}
 .fd .eda-row--static .eda-row__edit{display:none}
 .fd .eda-row--static{grid-template-columns:var(--eda-row-cols,auto minmax(0,1fr) auto)}
 .fd .eda-row--static.eda-row--noicon{grid-template-columns:var(--eda-row-cols,minmax(0,1fr) auto)}
-@container edamain (max-width:560px){.fd .eda-row--static .eda-row__badges:has(.fd-switch,.eda-copy){grid-column:auto;justify-content:flex-end}}
+@container edamain (max-width:560px){.fd .eda-row--static .eda-row__badges:has(.eda-switch,.eda-copy){grid-column:auto;justify-content:flex-end}}
 
 /* Schalter */
 .fd-toggle{display:flex;gap:12px;align-items:flex-start}
 .fd-toggle__text{display:flex;flex-direction:column;gap:2px;min-width:0}
 .fd-toggle__title{font-weight:500;cursor:pointer}
-
-.fd-badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;font-size:11px;font-weight:600;line-height:18px;text-align:center;background:var(--eda-warn);color:#fff}
 
 .fd-help{margin:0;font-size:12px;color:var(--eda-sub);display:block;line-height:1.4}
 .fd-error{margin:0;font-size:12px;color:var(--eda-danger)}
@@ -97,13 +79,6 @@ export const ADMIN_CSS = `
 .fd-input.is-invalid{border-color:var(--eda-danger)}
 .fd-select{padding-right:6px;cursor:pointer}
 .fd-mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
-
-.fd-switch{appearance:none;-webkit-appearance:none;flex:none;width:38px;height:22px;margin:0;border-radius:11px;background:color-mix(in srgb,var(--eda-text) 22%,transparent);
-position:relative;cursor:pointer;transition:background .15s}
-.fd-switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.25);transition:transform .15s}
-.fd-switch:checked{background:var(--eda-brand)}
-.fd-switch:checked::after{transform:translateX(16px)}
-.fd-switch:focus-visible{outline:2px solid var(--eda-brand);outline-offset:2px}
 
 /* Meldungen */
 .fd-msg{border-radius:10px;padding:10px 14px;font-size:13px;border:1px solid}
@@ -150,7 +125,7 @@ textarea.fd-input{height:auto;min-height:76px;padding:8px 10px;resize:vertical;l
 .fd-day__error{flex-basis:100%}
 .fd-slot{display:inline-flex;align-items:center;gap:6px}
 .fd-and{font-size:12px;color:var(--eda-sub)}
-@container edamain (max-width:520px){.fd-day{grid-template-columns:38px minmax(0,1fr)}.fd-day__slots{grid-column:2}}
+@container edamain (max-width:520px){.fd-day{grid-template-columns:38px minmax(0,1fr)}.fd-day__slots{grid-column:2}.fd-day .fd-slot{max-width:100%}.fd-day .fd-and{display:none}}
 
 /* Listen */
 .fd-rep{display:flex;flex-direction:column;gap:8px}
@@ -158,7 +133,16 @@ textarea.fd-input{height:auto;min-height:76px;padding:8px 10px;resize:vertical;l
 .fd-rep__row.is-past{opacity:.62}
 .fd-rep__tools{display:flex;gap:2px;align-items:center;justify-content:flex-end}
 .fd-rep__error{grid-column:1/-1}
-.fd-special{grid-template-columns:auto calc(13ch + 32px) auto minmax(140px,1fr) auto}
+/* Sondertermine richten sich nach der Breite der Liste, nicht der Seite: Neben der Vorschau ist sie auch am Desktop schmal.
+   Mit Uhrzeiten: Datum, Art und Entfernen oben, darunter Uhrzeiten und Hinweis; ab 680px alles in einer Zeile */
+.fd-specials{container:fdspecials/inline-size}
+.fd-special{grid-template-columns:calc(13ch + 24px) calc(13ch + 24px) minmax(0,1fr) auto}
+.fd-special>.fd-slot:empty{display:none}
+.fd-special>.fd-rep__tools{grid-area:1/4}
+.fd-special>.fd-slot{grid-area:2/1/auto/3}
+.fd-special>.fd-slot:not(:empty)+*{grid-area:2/3/auto/-1}
+@container fdspecials (min-width:680px){.fd-special{grid-template-columns:calc(13ch + 24px) calc(13ch + 24px) auto minmax(0,1fr) auto}.fd-special>.fd-slot,.fd-special>.fd-slot:not(:empty)+*{grid-area:auto}.fd-special>.fd-slot:empty+*{grid-column:3/5}.fd-special>.fd-rep__tools{grid-area:1/5}}
+@container fdspecials (max-width:440px){.fd-special{grid-template-columns:calc(13ch + 24px) minmax(0,1fr) auto}.fd-special>:nth-child(2){grid-column:2/-1}.fd-special>.fd-slot{grid-area:auto/1/auto/-1}.fd-special>.fd-slot+*,.fd-special>.fd-slot:not(:empty)+*{grid-area:auto/1/auto/3}.fd-special>.fd-rep__tools{grid-area:auto}}
 .fd-price{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) calc(12ch + 22px) auto}
 .fd-price__price{text-align:right;font-variant-numeric:tabular-nums}
 .fd-price__note{grid-column:1/4}
@@ -171,7 +155,7 @@ textarea.fd-input{height:auto;min-height:76px;padding:8px 10px;resize:vertical;l
 .fd-social__icon{width:20px;height:20px;color:var(--eda-sub)}
 .fd-faq{grid-template-columns:minmax(0,1fr)}
 .fd-faq__head{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) auto;gap:8px;align-items:center}
-@container edamain (max-width:700px){.fd-special,.fd-faq__head{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@container edamain (max-width:700px){.fd-faq__head{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @container edamain (max-width:520px){.fd-price{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fd-price__note{grid-column:1/-1}.fd-price>.fd-rep__tools{grid-area:auto;grid-column:1/-1}.fd-social{grid-template-columns:20px minmax(0,1fr)}.fd-social>:nth-child(n+2):not(.fd-rep__tools),.fd-social>.fd-rep__tools{grid-area:auto;grid-column:2}}
 
 /* Vorschauen */

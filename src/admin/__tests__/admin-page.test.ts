@@ -150,6 +150,7 @@ describe("Entwurf und Speichern", () => {
 		expect(server.calls.some((c) => c.route === "data/save")).toBe(false);
 		expect(document.activeElement?.id).toBe("fd-f-email");
 		expect(document.querySelector('[aria-label="Zu korrigieren"]')?.textContent).toContain("Firma › Kontakt");
+		expect(document.querySelector('[aria-label="Zu korrigieren"] .eda-arow .eda-sr')?.textContent).toBe("Fehler: ");
 	});
 	it("speichert mit Revision", async () => {
 		await open({ hash: "#feld=company_name" });
@@ -228,7 +229,7 @@ describe("Bereiche", () => {
 		await open({ data });
 		await goTo("Infobanner");
 		expect(chip()).toBe("Aus");
-		await act(async () => document.querySelector<HTMLInputElement>(".fd-page .fd-switch")!.click());
+		await act(async () => document.querySelector<HTMLInputElement>(".fd-page .eda-switch")!.click());
 		expect(chip()).toBe("Ohne Text");
 	});
 	it("ein Fehler in einer Zeile ist vom Speichern aus erreichbar", async () => {
@@ -246,7 +247,7 @@ describe("Bereiche", () => {
 		await open();
 		await goTo("Einstellungen");
 		expect(document.querySelector(".fd-sum")!.textContent).toBe("6 von 6 eingeschaltet");
-		await act(async () => document.querySelector<HTMLInputElement>('.fd-switch[aria-label="FAQ"]')!.click());
+		await act(async () => document.querySelector<HTMLInputElement>('.eda-switch[aria-label="FAQ"]')!.click());
 		expect(document.querySelector(".fd-sum")!.textContent).toBe("5 von 6 eingeschaltet");
 		expect(navLabels()).not.toContain("FAQ");
 	});
@@ -314,13 +315,14 @@ describe("Pflichtangaben", () => {
 		const stat = [...document.querySelectorAll(".eda-stat")].find((s) => s.textContent!.includes("Pflichtangaben fehlen"))!;
 		expect(stat.querySelector("dd")!.textContent).toBe("2");
 		expect(chip()).toContain("2 Pflichtangaben fehlen");
+		expect(document.querySelector(".fd-page")!.textContent).not.toContain("Blockiert den Betrieb");
 		const badge = () => nav().find((b) => b.textContent!.startsWith("Firma"))!.querySelector(".eda-badge")?.textContent;
 		expect(badge()).toBe("2");
 		const bar = document.querySelector(".eda-progress__bar")!;
 		expect(Number(bar.getAttribute("aria-valuemax")) - Number(bar.getAttribute("aria-valuenow"))).toBe(2);
 
 		await goTo("Firma");
-		const tabBadges = () => [...document.querySelectorAll('[role="tab"]')].map((t) => t.querySelector(".fd-badge [aria-hidden]")?.textContent ?? "0");
+		const tabBadges = () => [...document.querySelectorAll('[role="tab"]')].map((t) => t.querySelector(".eda-badge [aria-hidden]")?.textContent ?? "0");
 		expect(tabBadges().map(Number).reduce((a, b) => a + b, 0)).toBe(2);
 		await act(async () => [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent!.startsWith("Kontakt"))!.click());
 		expect(section("contact").textContent).toContain("Pflichtangabe fehlt (Telefon oder Kontaktformular)");

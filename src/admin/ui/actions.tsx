@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/actions.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 974330d (Branch vorlage-0.5.9), src/admin/ui/actions.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
  * „Braucht Aktion“ als Klickzeile (UI-Leitfaden § 11.6, ab 0.5.0): Icon in Art und Farbe, ein Satz, eine graue
  * Meta-Zeile, Pfeil. Die ganze Zeile öffnet den Datensatz bzw. den Ort, an dem man es erledigt; in der Zeile gibt
@@ -16,6 +16,11 @@ export interface ActionRowProps {
 	tone: ActionTone;
 	/** Art des Hinweises; Standard je Ton (Warndreieck, i, Haken) */
 	icon?: IconName;
+	/**
+	 * Was Screenreader vor dem Titel vorlesen (auch Tooltip am Icon). Standard je Ton aus TONE_LABEL; bei `error` steht
+	 * dort „Blockiert den Betrieb“, für kleinere Fehler also z. B. „Fehler“ setzen.
+	 */
+	toneLabel?: string;
 	/** Der eine Satz, z. B. „W-2026-00002 · Jörg Müßig · Bestellung 2026-00004“ */
 	title: React.ReactNode;
 	/** Graue Zeile darunter, z. B. Datum und Stand */
@@ -34,11 +39,12 @@ export function sortByTone<T extends { tone: ActionTone }>(items: T[]): T[] {
 
 export function ActionRow(props: ActionRowProps) {
 	const clickable = Boolean(props.onClick || props.href);
+	const toneLabel = props.toneLabel ?? TONE_LABEL[props.tone];
 	const inner = (
 		<>
-			<span className="eda-arow__icon" title={TONE_LABEL[props.tone]}>
+			<span className="eda-arow__icon" title={toneLabel}>
 				<Icon name={props.icon ?? TONE_ICON[props.tone]} size={16} />
-				<span className="eda-sr">{TONE_LABEL[props.tone]}: </span>
+				<span className="eda-sr">{toneLabel}: </span>
 			</span>
 			<span className="eda-arow__text">
 				<span className="eda-arow__title">{props.title}</span>

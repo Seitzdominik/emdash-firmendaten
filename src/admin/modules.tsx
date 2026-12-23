@@ -15,10 +15,10 @@ import { STATES } from "../engine/register";
 import type { FirmendatenData } from "../engine/schema";
 import { buildSnapshot } from "../engine/snapshot";
 import { createStore } from "../engine/store";
-import { Field, Preview, Select, Switch, Toggle } from "./fields";
+import { Field, Preview, Select, Toggle } from "./fields";
 import type { FieldWidth } from "./field-view";
 import { PAGES } from "./pages";
-import { Button, Card, Chip, ListEmpty, ListGroup, ListRow, MainAside, Segmented, type ChipTone } from "./ui";
+import { Button, Card, Chip, ListEmpty, ListGroup, ListRow, MainAside, Segmented, Switch, type ChipTone } from "./ui";
 
 export interface ModuleProps<K extends ModuleKey> {
 	/** Entwurf des Bereichs */
@@ -290,14 +290,7 @@ export function HoursPage(props: ModuleProps<"hours"> & { onGoCompany: () => voi
 							const showSecond = open && (second.has(d) || !!slotAt(day, 1).from || !!slotAt(day, 1).to);
 							return (
 								<div key={d} className={`fd-day${open ? " is-open" : ""}`}>
-									<input
-										type="checkbox"
-										role="switch"
-										className="fd-switch"
-										checked={open}
-										aria-label={`${labels[d].long} geöffnet`}
-										onChange={(e) => toggleDay(d, e.target.checked)}
-									/>
+									<Switch checked={open} label={`${labels[d].long} geöffnet`} onChange={(on) => toggleDay(d, on)} />
 									<div>
 										<span className="fd-day__name">{labels[d].long}</span>
 										<span className="fd-day__state">{!open ? "geschlossen" : slotAt(day, 0).from || slotAt(day, 1).from ? "geöffnet" : "ohne Zeiten"}</span>
@@ -339,7 +332,7 @@ export function HoursPage(props: ModuleProps<"hours"> & { onGoCompany: () => voi
 
 				<Card title="Feiertage und Urlaub" intro="Haben an diesem Tag Vorrang. Ohne Uhrzeiten gilt der Tag als geschlossen." info={holidayInfo}>
 				{special.length === 0 ? <ListEmpty text="Noch keine Termine." /> : null}
-				<div className="fd-rep">
+				<div className="fd-rep fd-specials">
 					{special.map((row, i) => {
 						const isPast = !!row.date && row.date < now.date;
 						const err = (f: string) => props.errors[`special.${i}.${f}`];
@@ -945,7 +938,7 @@ export function SettingsPage(props: {
 	const count = MODULE_KEYS.filter((k) => props.value[k]).length;
 	return (
 		<>
-			<Card flush className="fd-flush" title="Bereiche" intro="Abgeschaltet verschwinden sie aus dem Menü und von der Website. Die Angaben bleiben." actions={<span className="fd-sum">{`${count} von ${MODULE_KEYS.length} eingeschaltet`}</span>}>
+			<Card flush title="Bereiche" intro="Abgeschaltet verschwinden sie aus dem Menü und von der Website. Die Angaben bleiben." actions={<span className="fd-sum">{`${count} von ${MODULE_KEYS.length} eingeschaltet`}</span>}>
 				<ul className="eda-rows">
 					{MODULE_KEYS.map((k) => (
 						<ListRow
@@ -960,7 +953,6 @@ export function SettingsPage(props: {
 			</Card>
 			<Card
 				flush
-				className="fd-flush"
 				title="Wer darf die Angaben pflegen?"
 				intro="Etwa deine Kundin oder ein Mitarbeiter, ohne Zugriff auf die Technik."
 				infoLabel="Mehr zu den Rollen"

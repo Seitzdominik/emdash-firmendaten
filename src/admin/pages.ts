@@ -34,9 +34,9 @@ const mod = (k: ModuleKey, icon: IconName): PageDef => ({ id: k, label: MODULES[
 
 export const PAGES: readonly PageDef[] = [
 	{ id: "uebersicht", label: "Übersicht", intro: "Was noch fehlt, mit Rechtsgrundlage.", icon: "dashboard" },
-	{ id: "firma", label: "Firma", intro: "Pflichtangaben für Impressum, Datenschutz und Suchmaschinen.", icon: "users" },
+	{ id: "firma", label: "Firma", intro: "Pflichtangaben für Impressum, Datenschutz und Suchmaschinen.", icon: "building" },
 	mod("hours", "clock"),
-	mod("prices", "table"),
+	mod("prices", "euro"),
 	mod("social", "link"),
 	mod("faq", "info"),
 	mod("banner", "notice"),

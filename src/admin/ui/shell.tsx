@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/shell.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 974330d (Branch vorlage-0.5.9), src/admin/ui/shell.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 // Gemeinsame Fassung für emdash-smtp, emdash-commerce und emdash-forms. Gepflegt wird sie hier (Mail-Pilot), die anderen kopieren sie. Stand: emdash-commerce 27cef52.
 /**
  * Seitenrahmen für alle EmDash-Plugins (UI-Leitfaden §2): Kopfzeile über die ganze Breite, linke Navigation mit

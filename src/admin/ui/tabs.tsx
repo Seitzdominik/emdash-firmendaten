@@ -1,15 +1,19 @@
+// Kopie aus emdash-smtp 974330d (Branch vorlage-0.5.9), src/admin/ui/tabs.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
- * Tab-Leiste in einer Zeile, wie in den Einstellungen von Commerce: Wird es eng, scrollt sie waagerecht mit Verlauf
- * am Rand, der gewählte Tab bleibt sichtbar. Pfeiltasten, Pos1 und Ende wechseln den Tab. Vorläufig hier, bis die
- * gemeinsamen Bausteine eine Tab-Leiste haben.
+ * Tab-Leiste in einer Zeile (ab 0.5.9, zuerst in Commerce und Firmendaten). Wird es eng, scrollt sie waagerecht mit
+ * Verlauf am Rand, der gewählte Tab bleibt sichtbar. Pfeiltasten, Pos1 und Ende wechseln den Tab.
+ *
+ * Der Inhalt gehört in ein Element mit `role="tabpanel"`, `id={tabPanelId(prefix)}` und
+ * `aria-labelledby={tabId(prefix, active)}`.
  */
 import * as React from "react";
 
-export interface TabItem<T extends string> {
+export interface TabItem<T extends string = string> {
 	id: T;
 	label: string;
-	/** Zähler hinter dem Namen, mit eigenem Text für Screenreader */
+	/** Zähler hinter dem Namen, z. B. fehlende Angaben; 0 = keiner */
 	badge?: number;
+	/** Text des Zählers für Screenreader, z. B. „2 Angaben fehlen“ */
 	badgeLabel?: string;
 }
 
@@ -35,8 +39,9 @@ export function tabKeyTarget(key: string, index: number, count: number): number 
 }
 
 export const tabId = (prefix: string, id: string) => `${prefix}-tab-${id}`;
-export const panelId = (prefix: string) => `${prefix}-panel`;
+export const tabPanelId = (prefix: string) => `${prefix}-panel`;
 
+/** `prefix`: eindeutig auf der Seite, daraus entstehen die ids der Tabs und des Inhalts */
 export function TabBar<T extends string>(props: { prefix: string; label: string; tabs: TabItem<T>[]; active: T; onChange: (id: T) => void }) {
 	const { prefix, tabs, active, onChange } = props;
 	const bar = React.useRef<HTMLDivElement>(null);
@@ -47,19 +52,19 @@ export function TabBar<T extends string>(props: { prefix: string; label: string;
 		const next = tabEdges(el.scrollLeft, el.clientWidth, el.scrollWidth);
 		setEdges((prev) => (prev.start === next.start && prev.end === next.end ? prev : next));
 	}, []);
-	/** Gewählten Tab ins Bild holen; verschiebt nur die Leiste, nie die Seite */
+	/** Gewählten Tab ins Bild holen; verschiebt nur die Leiste, nie die Seite. offsetLeft zählt ab der Leiste (relative). */
 	const reveal = React.useCallback(() => {
 		const el = bar.current;
 		const tab = document.getElementById(tabId(prefix, active));
-		if (el && tab) el.scrollLeft = tabScrollLeft(el.scrollLeft, el.clientWidth, tab.offsetLeft - el.offsetLeft, tab.offsetWidth);
+		if (el && tab) el.scrollLeft = tabScrollLeft(el.scrollLeft, el.clientWidth, tab.offsetLeft, tab.offsetWidth);
 		measure();
 	}, [active, prefix, measure]);
 	React.useLayoutEffect(reveal, [reveal, tabs.length]);
 	React.useEffect(() => {
 		if (!bar.current || typeof ResizeObserver === "undefined") return;
-		const ro = new ResizeObserver(reveal);
-		ro.observe(bar.current);
-		return () => ro.disconnect();
+		const seen = new ResizeObserver(reveal);
+		seen.observe(bar.current);
+		return () => seen.disconnect();
 	}, [reveal]);
 	const onKeyDown = (e: React.KeyboardEvent, i: number) => {
 		const next = tabKeyTarget(e.key, i, tabs.length);
@@ -69,12 +74,12 @@ export function TabBar<T extends string>(props: { prefix: string; label: string;
 		document.getElementById(tabId(prefix, tabs[next]!.id))?.focus({ preventScroll: true });
 	};
 	return (
-		<div ref={bar} className={["fd-tabs", edges.start ? "is-cut-start" : "", edges.end ? "is-cut-end" : ""].filter(Boolean).join(" ")} role="tablist" aria-label={props.label} onScroll={measure}>
+		<div ref={bar} className={`eda-tabs${edges.start ? " is-cut-start" : ""}${edges.end ? " is-cut-end" : ""}`} role="tablist" aria-label={props.label} onScroll={measure}>
 			{tabs.map((t, i) => (
-				<button key={t.id} type="button" role="tab" id={tabId(prefix, t.id)} aria-selected={t.id === active} aria-controls={panelId(prefix)} tabIndex={t.id === active ? 0 : -1} className={t.id === active ? "is-active" : undefined} onClick={() => onChange(t.id)} onKeyDown={(e) => onKeyDown(e, i)}>
+				<button key={t.id} type="button" role="tab" id={tabId(prefix, t.id)} aria-selected={t.id === active} aria-controls={tabPanelId(prefix)} tabIndex={t.id === active ? 0 : -1} className={t.id === active ? "is-active" : undefined} onClick={() => onChange(t.id)} onKeyDown={(e) => onKeyDown(e, i)}>
 					{t.label}
 					{t.badge ? (
-						<span className="fd-badge">
+						<span className="eda-badge">
 							<span aria-hidden="true">{t.badge}</span>
 							<span className="eda-sr">, {t.badgeLabel ?? t.badge}</span>
 						</span>
