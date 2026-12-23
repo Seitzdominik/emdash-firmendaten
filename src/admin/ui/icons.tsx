@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp a7cbf5a (Branch admin-scrollposition), src/admin/ui/icons.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/icons.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
  * Feste Icons für alle EmDash-Plugins (UI-Leitfaden §7). Linien-Icons im 24er-Raster, Farbe über currentColor.
  * Ohne Abhängigkeit zum Plugin, damit sich der Ordner ui/ später herauslösen lässt.
@@ -71,7 +71,7 @@ const P = {
 
 export type IconName = keyof typeof P;
 
-/** Dekorativ (aria-hidden). Bedeutung trägt der Knopf mit aria-label oder sichtbarem Text. */
+/** Dekorativ (aria-hidden). Bedeutung trägt der Button mit aria-label oder sichtbarem Text. */
 export function Icon({ name, size = 18, className }: { name: IconName; size?: number; className?: string }) {
 	return (
 		<svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

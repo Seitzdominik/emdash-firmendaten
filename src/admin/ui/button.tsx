@@ -1,14 +1,14 @@
-// Kopie aus emdash-smtp a7cbf5a (Branch admin-scrollposition), src/admin/ui/button.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/button.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
- * Knopf-Stufen (UI-Leitfaden § 11.3, ab 0.5.0). Es gibt genau diese Varianten:
+ * Button-Stufen (UI-Leitfaden § 11.3, ab 0.5.0). Es gibt genau diese Varianten:
  *
  * - primary: gefüllt in der Akzentfarbe, eine je Seite bzw. Card (Speichern, Senden)
- * - danger: gefüllt rot (Löschen, Erstatten, Beenden; auch der Bestätigungsknopf im Dialog)
+ * - danger: gefüllt rot (Löschen, Erstatten, Beenden; auch der Bestätigungs-Button im Dialog)
  * - secondary: Outline ohne Füllung, für alle übrigen Aktionen (Standard)
  * - link: nur für Verweise auf andere Seiten, nie für Aktionen
  * - icon: Outline, nur Icon; `label` ist Pflicht und wird zu aria-label und Tooltip
  *
- * Reine Textknöpfe ohne Rahmen gibt es nicht. Mit `href` entsteht ein Link (<a>) im Aussehen des Knopfs.
+ * Reine Text-Buttons ohne Rahmen gibt es nicht. Mit `href` entsteht ein Link (<a>) im Aussehen des Buttons.
  */
 import * as React from "react";
 import { Icon, type IconName } from "./icons";

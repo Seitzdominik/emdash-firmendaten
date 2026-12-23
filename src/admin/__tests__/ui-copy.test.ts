@@ -8,21 +8,21 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const SOURCE = "emdash-smtp a7cbf5a (Branch admin-scrollposition)";
-/** SHA-256 der Dateien im Pilot (git show a7cbf5a:src/admin/ui/<datei>) */
+const SOURCE = "emdash-smtp 3eb6e58 (Branch admin-scrollposition)";
+/** SHA-256 der Dateien im Pilot (git show 3eb6e58:src/admin/ui/<datei>) */
 const PILOT: Record<string, string> = {
-	"actions.tsx": "a81c5335a0b1e1774a27aacfba14184df1866d1b5444c61094e4584619a06770",
-	"button.tsx": "4e5f7594b7751dcf60e083c3d42ce36011470122245517e3a667ef6582efbcbe",
-	"confirm.tsx": "b15926efa20acef70bb32f54f860163ca98e8225fa7c4ef0d7408c920591aad8",
-	"controls.tsx": "2673e012531fe79c533c06a4e4a734ec52e3c3173b540ed3b50c1c048764d13b",
-	"dashboard.tsx": "3cbc28142ede9e011f53d6f025dbaa5739741443ff04e0c7ab70c3dc91500128",
-	"icons.tsx": "68490eb47f8b01b5c9da255dae79e891d14067a01b09bf9827601a754b167a26",
+	"actions.tsx": "491a3d80bbae0e7fbc85c95db5882bba986e1697d01dfa919f43899c25691b82",
+	"button.tsx": "70addec01bc21c9b2234d74bb60bc2b1632703b1f8da7cc1044930a3516e931e",
+	"confirm.tsx": "4053bd4ae579d94197c32dc0bab7e894573fa4a42e4048e68d121f90b83f0389",
+	"controls.tsx": "70a19097cfdd9f2d36c922f0917e1c729fc6bf35419bc672eabf0a6bb7f496bc",
+	"dashboard.tsx": "5d9cd5c8f28687f5c06a6920388885aea09b79bf18418c54c4819516cd923f23",
+	"icons.tsx": "3efd7409bc6293fd6ddb700a088d87f38a560ef4d1fed6db92fff71b34c8659c",
 	"index.ts": "815ddb9273ece8b413e04e0439be43ddd5a0c9e54d882f6e63931086aef2a839",
-	"info.tsx": "3e73ee7a7dff5fc7e26987a97d28938c47fd7c955f71c66fc0133e6e18bf17f7",
-	"layout.tsx": "f08eec6852794e528446e5938d31b4cce23dbb57af8396efb0ef01891a1c0c6e",
-	"list.tsx": "0e70b6c16ca95af606ead0b3890183980b5267a89e1c8833ced7e1cb6227123a",
-	"shell.tsx": "18a1fe8234f27429c1632739c915f6f066bc96a9d73983f4601be6a30ddf59b6",
-	"styles.ts": "ae76509374ce2b76f762bce429c76f559ab11d3216dae3b01bd6461be4bdd849",
+	"info.tsx": "4007aa7834a1795da0af63632351d8fc23d8604a86ad9054f8778fab24c97eab",
+	"layout.tsx": "ca7c08fcb0397355069c25ddf32a7d96990f28fad0daa634c67af20817258b87",
+	"list.tsx": "3df92bed805fe79c53bb3e932bc340a64240b8444e5eb89055f9b9d381e3e524",
+	"shell.tsx": "5fb33763fe6d8c8e6c7f498f5d9e156c057e9bfba57e8637630c674a8dc93f2e",
+	"styles.ts": "6b11757ddb245e72f5d17637341b974091ccbbea752e65e3efbdc72253ad97a7",
 	"toolbar.tsx": "781efa817af64e1dfae55ddff1a337183f1133cd413c9c886910af4da438a7d8",
 };
 

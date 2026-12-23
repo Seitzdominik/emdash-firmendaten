@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp a7cbf5a (Branch admin-scrollposition), src/admin/ui/layout.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/layout.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
  * Seitenlayout (UI-Leitfaden § 11.1, ab 0.5.0): Hauptteil und Seitenspalte im Verhältnis 3:1, und die Card mit
  * Aktionen in der Titelleiste.
@@ -32,16 +32,16 @@ export function MainAside(props: { children: React.ReactNode; aside: React.React
 type CardTag = "section" | "div" | "form";
 
 /**
- * Card mit Titelleiste: links Titel (mit Info-Knopf für längere Erklärungen) und höchstens ein Satz darunter,
+ * Card mit Titelleiste: links Titel (mit Info-Button für längere Erklärungen) und höchstens ein Satz darunter,
  * rechts die Aktionen der Card. `flush`: Inhalt ohne Innenabstand (z. B. Zeilen einer Liste).
  */
 export function Card(
 	props: {
 		title?: React.ReactNode;
 		intro?: React.ReactNode;
-		/** Inhalt des Info-Knopfs neben dem Titel */
+		/** Inhalt des Info-Buttons neben dem Titel */
 		info?: React.ReactNode;
-		/** Beschriftung des Info-Knopfs, Standard „Mehr zu <Titel>“ */
+		/** Beschriftung des Info-Buttons, Standard „Mehr zu <Titel>“ */
 		infoLabel?: string;
 		actions?: React.ReactNode;
 		flush?: boolean;

@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp a7cbf5a (Branch admin-scrollposition), src/admin/ui/shell.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/shell.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 // Gemeinsame Fassung für emdash-smtp, emdash-commerce und emdash-forms. Gepflegt wird sie hier (Mail-Pilot), die anderen kopieren sie. Stand: emdash-commerce 27cef52.
 /**
  * Seitenrahmen für alle EmDash-Plugins (UI-Leitfaden §2): Kopfzeile über die ganze Breite, linke Navigation mit
@@ -285,7 +285,7 @@ export function PageHeader(props: { crumbs: Crumb[]; title: string; status?: Rea
 	);
 }
 
-/** Überschrift des Bereichs mit höchstens einem Satz Erklärung; längere Erklärungen über `info` (Info-Knopf) */
+/** Überschrift des Bereichs mit höchstens einem Satz Erklärung; längere Erklärungen über `info` (Info-Button) */
 export function SectionHead({ title, intro, info, children }: { title: string; intro?: React.ReactNode; info?: React.ReactNode; children?: React.ReactNode }) {
 	return (
 		<div className="eda-pagehead">

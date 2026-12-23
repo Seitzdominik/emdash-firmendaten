@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp a7cbf5a (Branch admin-scrollposition), src/admin/ui/index.ts. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/index.ts. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
  * Gemeinsame Admin-Bausteine (Pilot im Mail-Plugin, UI-Leitfaden §10 und § 11). Hängt nur von React ab, nicht vom Plugin.
  */

@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp a7cbf5a (Branch admin-scrollposition), src/admin/ui/dashboard.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 3eb6e58 (Branch admin-scrollposition), src/admin/ui/dashboard.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
  * Dashboard-Bausteine (UI-Leitfaden §3, § 11.6): Statusliste aus Klickzeilen, Kennzahlen, Balkendiagramm,
  * Abkürzungs-Cards. Ohne Abhängigkeit zum Plugin; das Diagramm ist reines SVG mit Tabelle für Screenreader.
@@ -13,7 +13,7 @@ export interface StatusItem {
 	tone: Tone;
 	title: string;
 	text?: React.ReactNode;
-	/** Wohin die Zeile führt; die ganze Zeile ist dann klickbar (ab 0.5.0 ohne eigenen Knopf) */
+	/** Wohin die Zeile führt; die ganze Zeile ist dann klickbar (ab 0.5.0 ohne eigenen Button) */
 	action?: { label: string; onClick?: () => void; href?: string };
 }
 

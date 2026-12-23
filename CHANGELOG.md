@@ -6,7 +6,7 @@ Neue Oberfläche im Admin, im gleichen Rahmen wie Mail und Shop. Daten, Rechte, 
 Platzhalter und Schnittstellen sind unverändert.
 
 - **Rahmen:** Navigation links, Speichern und Verwerfen oben in der Kopfzeile, ein Entwurf über alle Seiten.
-  Bausteine aus `emdash-smtp` (a7cbf5a) kopiert.
+  Bausteine aus `emdash-smtp` (3eb6e58) kopiert.
 - **Übersicht:** fehlende Pflichtangaben als Liste mit Rechtsgrundlage, Stand der Bereiche, Einrichtung in vier
   Schritten wie bisher.
 - **Firma:** Abschnitte als Cards mit Zusammenfassung, offen bei Lücken und Fehlern. Beschriftung über dem Feld,
