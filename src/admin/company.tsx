@@ -296,7 +296,7 @@ function CompanyField(props: CompanyProps & { k: FieldKey }) {
 			error={error}
 			missing={missing ? `Pflichtangabe fehlt${def.basis ? ` · ${def.basis}` : ""}` : undefined}
 			width={fieldWidth(k)}
-			actions={isPublic(def) ? <CopyButton text={`{undt.${k}}`} label={`Platzhalter {undt.${k}} kopieren`} /> : undefined}
+			actions={props.rights.manage && isPublic(def) ? <CopyButton text={`{undt.${k}}`} label={`Platzhalter {undt.${k}} kopieren`} /> : undefined}
 			after={
 				suggestion && editable && !stored ? (
 					<Button size="sm" className="fd-start" onClick={() => set(suggestion.value)}>

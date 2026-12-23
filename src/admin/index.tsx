@@ -17,14 +17,14 @@ import { validateData, type FirmendatenData, type ValidationIssue } from "../eng
 import { companyState, createStore, suggestions } from "../engine/store";
 import { onboardingSteps, todoItems } from "../engine/todo";
 import { CompanyPage, type OpenSections } from "./company";
-import { EmbedPage } from "./embed";
+import { EmbedPage, ImprintPreview } from "./embed";
 import { LegalPagesSection, type LegalStatus } from "./legal";
-import { BannerPage, FaqPage, HoursPage, PricesPage, SeoPage, SettingsPage, SocialPage, type ModuleProps } from "./modules";
+import { BannerPage, BannerStatus, FaqPage, HoursPage, HoursStatus, PricesPage, SeoPage, SettingsPage, SocialPage, type ModuleProps } from "./modules";
 import { OverviewPage } from "./overview";
 import { issueTarget, issueText, visiblePages, type Jump, type PageId, type Rights } from "./pages";
 import { ADMIN_CSS } from "./styles";
 import { TransferPage } from "./transfer";
-import { ActionList, AdminShell, Button, Chip, PageHeader, SaveStatus, SectionHead, UI_CSS, type Crumb } from "./ui";
+import { ActionList, AdminShell, Button, Chip, MainAside, PageHeader, SaveStatus, SectionHead, UI_CSS, type Crumb } from "./ui";
 
 const API = "/_emdash/api/plugins/firmendaten";
 
@@ -376,12 +376,16 @@ function FirmendatenPage() {
 	});
 
 	const crumbs: Crumb[] = [{ label: "Firmendaten", onClick: () => go("uebersicht") }, { label: current.label, onClick: () => go("firma", { tab: rights.manage ? "address" : "contact" }) }];
-	if (current.id === "firma" && rights.manage) crumbs.push({ label: state.tabs[tab].label });
+	if (current.id === "firma" && rights.manage) crumbs.push({ label: state.tabs[state.tabs[tab].visible ? tab : "address"].label });
 	const onCompany = current.id === "uebersicht" || current.id === "firma";
 	const status = errorCount ? (
 		<Chip tone="error" onClick={() => openIssue(issueList[0]!)} label="Zur ersten markierten Angabe">
 			{errorCount} {plural(errorCount, "Angabe", "Angaben")} prüfen
 		</Chip>
+	) : current.id === "hours" ? (
+		<HoursStatus data={effective} timeZone={timeZone} />
+	) : current.id === "banner" ? (
+		<BannerStatus value={draft.modules.banner} data={effective} timeZone={timeZone} />
 	) : !onCompany ? null : !saved.revision ? (
 		<Chip>Noch nicht eingerichtet</Chip>
 	) : missingTotal ? (
@@ -502,7 +506,7 @@ function FirmendatenPage() {
 					) : null}
 					{current.id === "einstellungen" ? <SettingsPage value={draft.settings.modules} set={setSetting} roles={draft.settings.roles} setRoles={setRoles} /> : null}
 					{current.id === "einbinden" ? (
-						<>
+						<MainAside asideLabel="Vorschau" asideWidth="minmax(300px,2fr)" aside={<ImprintPreview data={effective} />}>
 							<LegalPagesSection
 								status={legal.status}
 								loading={legal.loading}
@@ -514,7 +518,7 @@ function FirmendatenPage() {
 								onGoField={(k) => go("firma", { tab: tabOf(FIELDS[k as FieldKey].section), jump: { kind: "field", field: k as FieldKey } })}
 							/>
 							<EmbedPage data={effective} />
-						</>
+						</MainAside>
 					) : null}
 				</div>
 			</AdminShell>

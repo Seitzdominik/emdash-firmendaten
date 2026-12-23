@@ -8,7 +8,7 @@
 import { apiFetch, parseApiResponse } from "emdash/plugin-utils";
 import * as React from "react";
 import { OUTDATED, type LegalPageStatus, type LegalState } from "../engine/legal";
-import { Section } from "./fields";
+import { Button, Card, Chip, ListRow, MenuButton, type ChipTone, type RowHint } from "./ui";
 
 export interface LegalStatus {
 	pages: LegalPageStatus[];
@@ -16,15 +16,16 @@ export interface LegalStatus {
 	createIn: { collection: string; pattern: string } | null;
 }
 
-const STATE: Record<LegalState, { text: string; tone: "ok" | "warn" | "muted" }> = {
-	unset: { text: "Keine Seite verknüpft", tone: "warn" },
-	external: { text: "Eigene Adresse, nicht prüfbar", tone: "muted" },
-	not_found: { text: "Kein Inhalt unter diesem Pfad", tone: "warn" },
-	draft: { text: "Entwurf, nicht veröffentlicht", tone: "warn" },
-	block: { text: "Enthält den Baustein", tone: "ok" },
-	text: { text: "Eigener Text, als passende Seite erkannt", tone: "ok" },
-	linked: { text: "Verknüpft", tone: "ok" },
-	wrong: { text: "Auf dieser Seite steht kein Impressum", tone: "warn" },
+/** Zustand einer Seite: `chip` nur bei Abweichung, `text` steht unter dem Titel */
+const STATE: Record<LegalState, { text: string; chip?: string; tone?: ChipTone }> = {
+	unset: { text: "Keine Seite verknüpft", chip: "Fehlt", tone: "warn" },
+	external: { text: "Eigene Adresse", chip: "Nicht prüfbar", tone: "neutral" },
+	not_found: { text: "Kein Inhalt unter diesem Pfad", chip: "Nicht gefunden", tone: "warn" },
+	draft: { text: "Entwurf", chip: "Nicht veröffentlicht", tone: "warn" },
+	block: { text: "Enthält den Baustein" },
+	text: { text: "Eigener Text" },
+	linked: { text: "Verknüpft" },
+	wrong: { text: "Auf dieser Seite steht kein Impressum", chip: "Falsche Seite", tone: "warn" },
 };
 
 function newKey(): string {
@@ -67,78 +68,91 @@ export function LegalPagesSection(props: {
 				href: `/_emdash/admin/content/${encodeURIComponent(target.collection)}/${encodeURIComponent(out.item.id)}`,
 			});
 		} catch (err) {
-			setNote({ kind: "error", text: err instanceof Error ? err.message : String(err) });
+			const text = err instanceof Error ? err.message : String(err);
+			// EmDash meldet einen vergebenen Slug auf Englisch; hier hilft der Pfad der vorhandenen Seite.
+			const taken = /already exists/i.test(text);
+			setNote({
+				kind: "error",
+				text: taken ? `Es gibt schon eine Seite mit dem Pfad ${target.pattern.replace("{slug}", p.slug)}. Trag ihn über „Vorhandene verknüpfen“ ein.` : text,
+			});
 		}
 		setBusy("");
 	};
 
+	const list = props.status?.pages ?? [];
+	const creatable = (p: LegalPageStatus) => (p.state === "unset" || (p.state === "not_found" && p.needed)) && !!p.block && !!props.status?.createIn && props.canEdit;
+	// Der primäre Button steht nur einmal in der Card, bei der ersten nötigen Seite, die fehlt.
+	const primary = list.find((p) => p.needed && creatable(p))?.key;
+
 	return (
-		<Section
+		<Card
+			flush
+			className="fd-flush"
 			title="Rechtsseiten"
-			intro="Welche Seite Impressum, Datenschutz und weitere Rechtstexte zeigt, und ob dort alles stimmt."
+			intro="Welche Seite die Rechtstexte zeigt und ob dort alles stimmt."
 			actions={
-				<button type="button" className="fd-btn fd-btn--sm" onClick={props.onRefresh} disabled={props.loading}>
-					{props.loading ? "Prüft …" : "Erneut prüfen"}
-				</button>
+				<>
+					<Button size="sm" icon="refresh" onClick={props.onRefresh} busy={props.loading} busyText="Prüft …">
+						Erneut prüfen
+					</Button>
+					{props.canEdit && list.length ? (
+						<MenuButton
+							size="sm"
+							icon="link"
+							text="Vorhandene verknüpfen"
+							label="Pfad einer vorhandenen Seite eintragen oder ändern"
+							items={list.map((p) => ({ label: p.path ? `${p.label}: Pfad ändern` : `${p.label}: Pfad eintragen`, onSelect: () => props.onGoField(p.key) }))}
+						/>
+					) : null}
+				</>
 			}
 		>
-			{props.dirty ? <p className="fd-help">Geprüft wird der gespeicherte Stand. Speichere zuerst, wenn du Pfade geändert hast.</p> : null}
-			{props.error ? <div className="fd-msg fd-msg--error">{props.error}</div> : null}
-			{note ? (
-				<div className={`fd-msg fd-msg--${note.kind}`} role="status">
-					{note.text}{" "}
-					{note.href ? (
-						<a href={note.href} target="_top">
-							Seite öffnen
-						</a>
+			{props.dirty || props.error || note || !props.status ? (
+				<div className="fd-flush__notes">
+					{props.dirty ? <p className="fd-help">Geprüft wird der gespeicherte Stand. Speichere zuerst, wenn du Pfade geändert hast.</p> : null}
+					{props.error ? (
+						<div className="fd-msg fd-msg--error" role="alert">
+							{props.error}
+						</div>
 					) : null}
+					{note ? (
+						<div className={`fd-msg fd-msg--${note.kind}`} role={note.kind === "error" ? "alert" : "status"}>
+							{note.text} {note.href ? <a href={note.href}>Seite öffnen</a> : null}
+						</div>
+					) : null}
+					{!props.status ? <p className="fd-help">{props.loading ? "Prüft die verknüpften Seiten …" : "Noch nicht geprüft."}</p> : null}
 				</div>
 			) : null}
-			{!props.status ? (
-				<p className="fd-help">{props.loading ? "Prüft die verknüpften Seiten …" : "Noch nicht geprüft."}</p>
-			) : (
-				<ul className="fd-legal-list">
-					{props.status.pages.map((p) => {
+			{list.length ? (
+				<ul className="eda-rows">
+					{list.map((p) => {
 						const s = STATE[p.state];
 						const quiet = !p.needed && p.state === "unset";
-						return (
-							<li key={p.key} className="fd-legal-row">
-								<div>
-									<strong>{p.label}</strong>
-									<span className="fd-legal-row__path">{p.path || (quiet ? "nicht nötig" : "—")}</span>
-									<span className={`fd-legal-row__state fd-legal-row__state--${quiet ? "muted" : s.tone}`}>
-										<span className="fd-dot" aria-hidden="true" />
-										{quiet ? "Bei deinen Angaben nicht nötig" : s.text}
-										{p.title && p.state !== "block" && p.state !== "linked" ? ` · „${p.title}“` : ""}
-									</span>
-									{p.findings.length ? (
-										<span className="fd-legal-row__finding">
-											Veraltet: {p.findings.map((id) => OUTDATED.find((o) => o.id === id)?.title.replace(/ gefunden$/, "") ?? id).join(", ")}
-										</span>
-									) : null}
-								</div>
-								<div className="fd-legal-row__actions">
-									{p.collection && p.id ? (
-										<a className="fd-btn fd-btn--sm" href={`/_emdash/admin/content/${encodeURIComponent(p.collection)}/${encodeURIComponent(p.id)}`} target="_top">
-											Seite bearbeiten
-										</a>
-									) : null}
-									{(p.state === "unset" || (p.state === "not_found" && p.needed)) && p.block && props.status?.createIn && props.canEdit ? (
-										<button type="button" className="fd-btn fd-btn--sm" disabled={!!busy} onClick={() => create(p)}>
-											{busy === p.key ? "Legt an …" : "Seite anlegen"}
-										</button>
-									) : null}
-									{props.canEdit ? (
-										<button type="button" className="fd-linkbtn" onClick={() => props.onGoField(p.key)}>
-											{p.path ? "Pfad ändern" : "Pfad eintragen"}
-										</button>
-									) : null}
-								</div>
-							</li>
+						const title = p.title && p.state !== "block" && p.state !== "linked" ? `„${p.title}“` : "";
+						const hints: RowHint[] = p.findings.map((id) => ({ tone: "warn", text: `Veraltet: ${OUTDATED.find((o) => o.id === id)?.title.replace(/ gefunden$/, "") ?? id}` }));
+						const chip = !quiet && s.chip ? <Chip tone={s.tone}>{s.chip}</Chip> : null;
+						const row = { icon: "link" as const, title: p.label, sub: quiet ? "Bei deinen Angaben nicht nötig" : [p.path, s.text, title].filter(Boolean).join(" · "), hints };
+						return p.collection && p.id ? (
+							<ListRow key={p.key} {...row} badges={chip} href={`/_emdash/admin/content/${encodeURIComponent(p.collection)}/${encodeURIComponent(p.id)}`} end="open" actionLabel="im Editor öffnen" />
+						) : (
+							<ListRow
+								key={p.key}
+								{...row}
+								badges={
+									<>
+										{chip}
+										{creatable(p) ? (
+											<Button size="sm" variant={p.key === primary ? "primary" : "secondary"} icon="plus" label={`${p.label}: Seite anlegen`} disabled={!!busy} busy={busy === p.key} busyText="Legt an …" onClick={() => void create(p)}>
+												Seite anlegen
+											</Button>
+										) : null}
+									</>
+								}
+							/>
 						);
 					})}
 				</ul>
-			)}
-		</Section>
+			) : null}
+		</Card>
 	);
 }

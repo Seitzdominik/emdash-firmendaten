@@ -14,11 +14,15 @@ import { emptyData, type FirmendatenData } from "../../engine/schema";
 const server = vi.hoisted(() => ({ answers: {} as Record<string, unknown>, calls: [] as { route: string; body: unknown }[] }));
 vi.mock("emdash/plugin-utils", () => ({
 	apiFetch: async (url: string, init?: { body?: string }) => {
-		const route = url.split("/firmendaten/")[1]!;
+		const route = url.split("/firmendaten/")[1] ?? url;
 		server.calls.push({ route, body: init?.body ? JSON.parse(init.body) : null });
 		return { route };
 	},
-	parseApiResponse: async (res: { route: string }) => server.answers[res.route],
+	parseApiResponse: async (res: { route: string }) => {
+		const answer = server.answers[res.route];
+		if (answer instanceof Error) throw answer;
+		return answer;
+	},
 }));
 
 import { pages } from "../index";
@@ -56,7 +60,10 @@ afterEach(async () => {
 const nav = () => [...document.querySelectorAll<HTMLElement>(".eda-nav button, .eda-nav a")];
 const navLabels = () => nav().map((b) => b.querySelector("span:not([class*=badge])")?.textContent ?? b.textContent);
 const goTo = (label: string) => act(async () => nav().find((b) => b.textContent!.startsWith(label))!.click());
-const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === label)!;
+const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>("button")].find((b) => !b.closest("dialog") && b.textContent === label)!;
+const dialog = () => document.querySelector<HTMLElement>("dialog[open]");
+const dialogButton = (label: string) => [...dialog()!.querySelectorAll("button")].find((b) => b.textContent === label)!;
+const chip = () => document.querySelector(".fd .eda-chip")?.textContent;
 const type = (el: HTMLInputElement, value: string) =>
 	act(async () => {
 		Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, value);
@@ -195,6 +202,106 @@ describe("Abschnitte auf Firma", () => {
 		expect(document.activeElement).toBe(next);
 		expect(next.getAttribute("aria-selected")).toBe("true");
 		expect(first.tabIndex).toBe(-1);
+	});
+});
+
+describe("Bereiche", () => {
+	it("Zeilen hinzufügen, verschieben und ohne Nachfrage entfernen", async () => {
+		const data = company();
+		data.modules.prices.items = [
+			{ group: "", label: "Eins", price: "1 €", note: "" },
+			{ group: "", label: "Zwei", price: "2 €", note: "" },
+		];
+		await open({ data });
+		await goTo("Preise");
+		const names = () => [...document.querySelectorAll<HTMLInputElement>(".fd-price input:nth-child(2)")].map((i) => i.value);
+		const tool = (label: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+		await act(async () => tool("Eins nach unten").click());
+		expect(names()).toEqual(["Zwei", "Eins"]);
+		await act(async () => tool("Zwei entfernen").click());
+		expect(dialog()).toBeNull();
+		await act(async () => button("Position hinzufügen").click());
+		expect(names()).toEqual(["Eins", ""]);
+	});
+	it("Infobanner zeigt seinen Stand in der Kopfzeile", async () => {
+		const data = company();
+		await open({ data });
+		await goTo("Infobanner");
+		expect(chip()).toBe("Aus");
+		await act(async () => document.querySelector<HTMLInputElement>(".fd-page .fd-switch")!.click());
+		expect(chip()).toBe("Ohne Text");
+	});
+	it("ein Fehler in einer Zeile ist vom Speichern aus erreichbar", async () => {
+		const data = company();
+		data.modules.social.items = [{ platform: "other", label: "", url: "https://example.com" }];
+		await open({ data });
+		await goTo("Social Media");
+		await type(document.querySelector<HTMLInputElement>(".fd-social input")!, "falsch");
+		await goTo("Übersicht");
+		await act(async () => button("Speichern").click());
+		expect(document.querySelector(".fd-page")?.getAttribute("aria-label")).toBe("Social Media");
+		expect(document.activeElement?.getAttribute("aria-invalid")).toBe("true");
+	});
+	it("Einstellungen: ein Bereich weniger ändert Zusammenfassung und Menü", async () => {
+		await open();
+		await goTo("Einstellungen");
+		expect(document.querySelector(".fd-sum")!.textContent).toBe("6 von 6 eingeschaltet");
+		await act(async () => document.querySelector<HTMLInputElement>('.fd-switch[aria-label="FAQ"]')!.click());
+		expect(document.querySelector(".fd-sum")!.textContent).toBe("5 von 6 eingeschaltet");
+		expect(navLabels()).not.toContain("FAQ");
+	});
+});
+
+describe("Einbinden", () => {
+	const page = (o: object) => ({ key: "page_imprint", label: "Impressum", block: "undt-imprint", slug: "impressum", needed: true, path: "", state: "unset", findings: [], ...o });
+	const status = (...list: object[]) => ({ pages: list, issues: [], createIn: { collection: "pages", pattern: "/pages/{slug}" } });
+	async function embed(answer: unknown) {
+		await open();
+		server.answers["legal/status"] = answer;
+		await goTo("Einbinden");
+		await act(async () => button("Erneut prüfen").click());
+	}
+	const rows = () => [...document.querySelector(".fd-page .eda-rows")!.querySelectorAll<HTMLElement>(".eda-row")];
+
+	it("eine gefundene Seite öffnet den Editor, ein Badge steht nur bei Abweichung", async () => {
+		await embed(status(page({ path: "/pages/impressum", state: "block", collection: "pages", id: "p1" }), page({ key: "page_privacy", label: "Datenschutzerklärung", state: "draft", path: "/pages/datenschutz", collection: "pages", id: "p2" })));
+		expect(rows().map((r) => r.getAttribute("href"))).toEqual(["/_emdash/admin/content/pages/p1", "/_emdash/admin/content/pages/p2"]);
+		expect(rows().map((r) => r.querySelector(".eda-chip")?.textContent)).toEqual([undefined, "Nicht veröffentlicht"]);
+	});
+	it("fehlende Seiten: genau ein primärer Button", async () => {
+		await embed(status(page({}), page({ key: "page_privacy", label: "Datenschutzerklärung", slug: "datenschutz" }), page({ key: "page_terms", label: "AGB", block: undefined, needed: false })));
+		expect(document.querySelectorAll(".fd-page .eda-btn--primary")).toHaveLength(1);
+		expect(rows()[2]!.textContent).toContain("nicht nötig");
+		expect(rows()[2]!.querySelector("button")).toBeNull();
+	});
+	it("gibt es den Pfad schon, steht der Weg zum Verknüpfen auf Deutsch da", async () => {
+		await embed(status(page({})));
+		server.answers["/_emdash/api/content/pages"] = new Error("Slug 'impressum' already exists in collection 'pages'");
+		await act(async () => rows()[0]!.querySelector("button")!.click());
+		expect(document.querySelector(".fd-msg--error")!.textContent).toContain("/pages/impressum");
+	});
+	it("Suche in den Platzhaltern lässt die Adresse unberührt", async () => {
+		await embed(status());
+		await type(document.querySelector<HTMLInputElement>('.fd-page input[type="search"], .fd-page .eda-toolbar input, .fd-page input')!, "iban");
+		expect(document.querySelector(".fd-page .eda-groupstack")!.textContent).toContain("{undt.bank_iban}");
+		expect(document.querySelector(".fd-page .eda-groupstack")!.textContent).not.toContain("{undt.company_name}");
+		expect(window.location.hash).toBe("");
+	});
+});
+
+describe("Sichern & Übertragen", () => {
+	it("Rückgängig machen fragt vorher nach", async () => {
+		await open();
+		server.answers["transfer/backup"] = { backup: { at: "2026-12-20T10:00:00Z", source: "Sicherung" } };
+		await goTo("Sichern");
+		await act(async () => button("Rückgängig machen").click());
+		expect(dialog()!.textContent).toContain("geht verloren");
+		await act(async () => dialogButton("Abbrechen").click());
+		expect(server.calls.some((c) => c.route === "transfer/undo")).toBe(false);
+		server.answers["transfer/undo"] = { ok: true, revision: "r3", data: company() };
+		await act(async () => button("Rückgängig machen").click());
+		await act(async () => dialogButton("Rückgängig machen").click());
+		expect(server.calls.find((c) => c.route === "transfer/undo")!.body).toEqual({ revision: "r1" });
 	});
 });
 

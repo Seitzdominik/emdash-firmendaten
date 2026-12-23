@@ -7,7 +7,7 @@ import { apiFetch, parseApiResponse } from "emdash/plugin-utils";
 import * as React from "react";
 import type { FirmendatenData, ValidationIssue } from "../engine/schema";
 import { AREAS, exportFilename, exportPayload, MAX_IMPORT_BYTES, type AreaKey, type AreaPreview } from "../engine/transfer";
-import { Section } from "./fields";
+import { Button, buttonClass, Card, useConfirm } from "./ui";
 
 const API = "/_emdash/api/plugins/firmendaten";
 
@@ -49,6 +49,7 @@ export function TransferPage(props: {
 	const [backup, setBackup] = React.useState<BackupInfo | null>(null);
 	const [undone, setUndone] = React.useState(false);
 	const input = React.useRef<HTMLInputElement>(null);
+	const [dialog, ask] = useConfirm();
 
 	React.useEffect(() => {
 		void (async () => {
@@ -162,6 +163,29 @@ export function TransferPage(props: {
 		setBusy(false);
 	};
 
+	const areas = (n: number) => `${n} ${n === 1 ? "Bereich" : "Bereiche"}`;
+	const confirmRun = async () => {
+		if (!pv || !picked.size) return;
+		const names = pv.areas.filter((a) => picked.has(a.key)).map((a) => a.label);
+		const ok = await ask({
+			title: `${areas(picked.size)} einspielen?`,
+			text: `Überschrieben ${names.length === 1 ? "wird" : "werden"}: ${names.join(", ")}. Der aktuelle Stand wird vorher gesichert, danach kannst du das Einspielen rückgängig machen. Die Website zeigt die neuen Angaben sofort.`,
+			confirmLabel: `${areas(picked.size)} einspielen`,
+			tone: "danger",
+		});
+		if (ok) await run();
+	};
+	const confirmUndo = async () => {
+		if (!backup) return;
+		const ok = await ask({
+			title: "Einspielen rückgängig machen?",
+			text: `Der Stand vom ${when(backup.at)} wird wiederhergestellt. Alles, was du danach gespeichert hast, geht verloren.`,
+			confirmLabel: "Rückgängig machen",
+			tone: "danger",
+		});
+		if (ok) await undo();
+	};
+
 	const toggle = (k: AreaKey, on: boolean) =>
 		setPicked((p) => {
 			const n = new Set(p);
@@ -172,16 +196,21 @@ export function TransferPage(props: {
 
 	return (
 		<>
-			<Section title="Sicherung herunterladen" intro="Alle Angaben als JSON-Datei, auch die von abgeschalteten Bereichen. Damit überträgst du die Firmendaten auf eine andere Website.">
-				<div className="fd-csuggest__actions">
-					<button type="button" className="fd-btn fd-btn--primary" onClick={download} disabled={!props.saved.revision}>
+			{dialog}
+			<Card title="Sicherung herunterladen" intro="Alle Angaben als JSON-Datei, auch die abgeschalteter Bereiche. Damit überträgst du sie auf eine andere Website.">
+				<div className="fd-actions">
+					<Button variant="primary" onClick={download} disabled={!props.saved.revision}>
 						Sicherung herunterladen
-					</button>
+					</Button>
 					{props.dirty ? <span className="fd-help">Enthält den gespeicherten Stand, nicht deine ungespeicherten Änderungen.</span> : null}
 				</div>
-			</Section>
+			</Card>
 
-			<Section title="Einspielen" intro="Eine Sicherung aus Firmendaten oder den Export des WordPress-Plugins „Unternehmensdaten“ (Sichern › Herunterladen). Vorher siehst du, was sich ändert.">
+			<Card
+				title="Einspielen"
+				intro="Eine Sicherung oder den WordPress-Export. Vorher siehst du, was sich ändert."
+				info={<p>Den WordPress-Export lädst du im Plugin „Unternehmensdaten“ unter Sichern › Herunterladen. Verknüpfte Seiten werden daraus nicht übernommen, sie gelten nur auf der alten Website.</p>}
+			>
 				{props.dirty ? (
 					<div className="fd-msg fd-msg--warn">Speichere oder verwirf zuerst deine Änderungen.</div>
 				) : (
@@ -189,7 +218,7 @@ export function TransferPage(props: {
 						<li>
 							<strong>Datei wählen</strong>
 							<div className="fd-file">
-								<label className={`fd-btn fd-btn--sm${busy ? " is-disabled" : ""}`}>
+								<label className={buttonClass("secondary", "sm", busy ? "is-disabled" : "")}>
 									<input
 										ref={input}
 										type="file"
@@ -258,14 +287,14 @@ export function TransferPage(props: {
 						<li aria-disabled={!pv}>
 							<strong>Einspielen</strong>
 							<p className="fd-help">Vorher wird der aktuelle Stand gesichert. Danach kannst du das Einspielen rückgängig machen.</p>
-							<div className="fd-csuggest__actions">
-								<button type="button" className="fd-btn fd-btn--primary" disabled={!pv || !picked.size || busy} onClick={run}>
-									{busy && pv ? "Spielt ein …" : picked.size ? `${picked.size} Bereich${picked.size === 1 ? "" : "e"} einspielen` : "Einspielen"}
-								</button>
+							<div className="fd-actions">
+								<Button variant="danger" disabled={!pv || !picked.size} busy={busy && !!pv} busyText="Spielt ein …" onClick={() => void confirmRun()}>
+									{picked.size ? `${areas(picked.size)} einspielen` : "Einspielen"}
+								</Button>
 								{file ? (
-									<button type="button" className="fd-linkbtn" onClick={reset} disabled={busy}>
+									<Button onClick={reset} disabled={busy}>
 										Abbrechen
-									</button>
+									</Button>
 								) : null}
 							</div>
 						</li>
@@ -296,17 +325,17 @@ export function TransferPage(props: {
 						Rückgängig gemacht. Der Stand vor dem Einspielen ist wiederhergestellt.
 					</div>
 				) : null}
-			</Section>
+			</Card>
 
 			{backup ? (
-				<Section title="Automatische Sicherung" intro={`Vom ${when(backup.at)}, angelegt vor dem Einspielen (${backup.source}).`}>
-					<div className="fd-csuggest__actions">
-						<button type="button" className="fd-btn" disabled={busy || props.dirty} onClick={undo}>
+				<Card title="Automatische Sicherung" intro={`Vom ${when(backup.at)}, angelegt vor dem Einspielen (${backup.source}).`}>
+					<div className="fd-actions">
+						<Button disabled={busy || props.dirty} onClick={() => void confirmUndo()}>
 							Rückgängig machen
-						</button>
-						<span className="fd-help">Stellt den Stand vor dem Einspielen wieder her.</span>
+						</Button>
+						<span className="fd-help">{props.dirty ? "Speichere oder verwirf zuerst deine Änderungen." : "Stellt den Stand vor dem Einspielen wieder her."}</span>
 					</div>
-				</Section>
+				</Card>
 			) : null}
 		</>
 	);

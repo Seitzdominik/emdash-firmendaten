@@ -15,7 +15,10 @@ import { STATES } from "../engine/register";
 import type { FirmendatenData } from "../engine/schema";
 import { buildSnapshot } from "../engine/snapshot";
 import { createStore } from "../engine/store";
-import { Section, Select, Toggle } from "./fields";
+import { Field, Preview, Select, Switch, Toggle } from "./fields";
+import type { FieldWidth } from "./field-view";
+import { PAGES } from "./pages";
+import { Button, Card, Chip, ListEmpty, ListGroup, ListRow, MainAside, Segmented, type ChipTone } from "./ui";
 
 export interface ModuleProps<K extends ModuleKey> {
 	/** Entwurf des Bereichs */
@@ -31,38 +34,83 @@ export interface ModuleProps<K extends ModuleKey> {
 const EMPTY_SLOT: Slot = { from: "", to: "" };
 const info = <K extends ModuleKey>(k: K, f: string) => MODULE_FIELDS[k][f] ?? { label: f };
 
-/** Feld eines Bereichs: Beschriftung oben, darunter Eingabe und kurzer Hinweis. */
-function FRow(props: { label: string; htmlFor?: string; optional?: boolean; basis?: string; help?: React.ReactNode; error?: string; children: React.ReactNode }) {
-	const label = (
-		<>
-			{props.label}
-			{props.optional ? <span className="fd-optional"> optional</span> : null}
-		</>
-	);
+/** Merkmale einer Eingabe mit Fehler: rot, für Screenreader ungültig und Ziel des Sprungs aus der Fehlerliste */
+const invalid = (error: string | undefined) => (error ? { "aria-invalid": true as const } : {});
+
+/** Textfeld eines Bereichs mit Beschriftung, Hinweis und Fehler */
+function TextField(props: {
+	id: string;
+	label: string;
+	value: string;
+	onChange: (v: string) => void;
+	width?: FieldWidth;
+	optional?: boolean;
+	hint?: string;
+	info?: React.ReactNode;
+	error?: string;
+	rows?: number;
+	maxLength: number;
+	placeholder?: string;
+	type?: "text" | "date";
+	min?: string;
+	mono?: boolean;
+	inputMode?: "decimal";
+	after?: React.ReactNode;
+}) {
+	const cls = `fd-input${props.mono ? " fd-mono" : ""}${props.type === "date" ? " fd-date" : ""}`;
 	return (
-		<div className={`eda-field${props.error ? " eda-field--error" : ""}`}>
-			{props.htmlFor ? (
-				<label className="eda-label" htmlFor={props.htmlFor}>
-					{label}
-				</label>
-			) : (
-				<span className="eda-label">{label}</span>
-			)}
-			{props.children}
-			{props.error ? <p className="eda-error">{props.error}</p> : props.help ? <p className="eda-help">{props.help}</p> : null}
+		<Field id={props.id} label={props.label} optional={props.optional} hint={props.hint} info={props.info} error={props.error} width={props.width ?? (props.rows ? "full" : "l")} after={props.after}>
+			{(describedBy) => {
+				const common = { id: props.id, className: cls, value: props.value, placeholder: props.placeholder, "aria-describedby": describedBy, ...invalid(props.error) };
+				return props.rows ? (
+					<textarea {...common} rows={props.rows} maxLength={props.maxLength} onChange={(e) => props.onChange(e.target.value)} />
+				) : (
+					<input
+						{...common}
+						type={props.type ?? "text"}
+						maxLength={props.type === "date" ? undefined : props.maxLength}
+						min={props.min}
+						inputMode={props.inputMode}
+						spellCheck={props.mono ? false : undefined}
+						onChange={(e) => props.onChange(e.target.value)}
+					/>
+				);
+			}}
+		</Field>
+	);
+}
+
+/** Auswahl aus wenigen Werten nebeneinander, mit sichtbarer Beschriftung */
+function Choice<T extends string>(props: { label: string; value: T; options: Record<T, string>; onChange: (v: T) => void }) {
+	return (
+		<div className="eda-field">
+			<span className="eda-label" aria-hidden="true">
+				{props.label}
+			</span>
+			<Segmented label={props.label} value={props.value} options={(Object.keys(props.options) as T[]).map((k) => ({ value: k, label: props.options[k] }))} onChange={props.onChange} />
 		</div>
 	);
 }
 
-function Seg<T extends string>(props: { value: T; options: Record<T, string>; onChange: (v: T) => void; label: string }) {
+/** Umschalter mit den Texten aus dem Register: kurze Erklärung darunter, lange hinter dem Info-Button */
+function ModuleToggle<K extends ModuleKey>(props: { module: K; field: string; checked: boolean; onChange: (v: boolean) => void }) {
+	const { label, help, basis } = info(props.module, props.field) as { label: string; help?: string; basis?: string };
+	const short = !help || help.length <= 90;
 	return (
-		<div className="fd-seg" role="radiogroup" aria-label={props.label}>
-			{(Object.keys(props.options) as T[]).map((k) => (
-				<button key={k} type="button" role="radio" aria-checked={props.value === k} className={props.value === k ? "is-active" : undefined} onClick={() => props.onChange(k)}>
-					{props.options[k]}
-				</button>
-			))}
-		</div>
+		<Toggle
+			checked={props.checked}
+			onChange={props.onChange}
+			label={label}
+			help={short ? help : undefined}
+			info={
+				!short || basis ? (
+					<>
+						{short ? null : <p>{help}</p>}
+						{basis ? <p className="fd-basis">{basis}</p> : null}
+					</>
+				) : undefined
+			}
+		/>
 	);
 }
 
@@ -71,15 +119,9 @@ function RowTools(props: { index: number; count: number; label: string; onMove: 
 	const { index: i, count } = props;
 	return (
 		<div className="fd-rep__tools">
-			<button type="button" className="fd-btn fd-btn--ghost fd-btn--icon" disabled={i === 0} aria-label={`${props.label} nach oben`} title="Nach oben" onClick={() => props.onMove(i, i - 1)}>
-				↑
-			</button>
-			<button type="button" className="fd-btn fd-btn--ghost fd-btn--icon" disabled={i === count - 1} aria-label={`${props.label} nach unten`} title="Nach unten" onClick={() => props.onMove(i, i + 1)}>
-				↓
-			</button>
-			<button type="button" className="fd-btn fd-btn--ghost fd-btn--icon fd-btn--danger" aria-label={`${props.label} entfernen`} title="Entfernen" onClick={props.onRemove}>
-				×
-			</button>
+			<Button variant="icon" size="sm" icon="arrowUp" disabled={i === 0} label={`${props.label} nach oben`} title="Nach oben" onClick={() => props.onMove(i, i - 1)} />
+			<Button variant="icon" size="sm" icon="arrowDown" disabled={i === count - 1} label={`${props.label} nach unten`} title="Nach unten" onClick={() => props.onMove(i, i + 1)} />
+			<Button variant="icon" size="sm" icon="trash" label={`${props.label} entfernen`} title="Entfernen" onClick={props.onRemove} />
 		</div>
 	);
 }
@@ -108,6 +150,39 @@ function useToday(timeZone: string) {
 	return now;
 }
 
+// ------------------------------------------------------------------ Status für die Kopfzeile
+
+/** Öffnungszeiten: gerade offen oder zu, nach dem geprüften Stand */
+export function HoursStatus(props: { data: FirmendatenData; timeZone: string }) {
+	const now = useToday(props.timeZone);
+	const { days, special } = props.data.modules.hours;
+	const open = isOpenAt(days, special, now.date, now.time);
+	return <Chip tone={open ? "ok" : "neutral"}>{open ? "Jetzt geöffnet" : "Jetzt geschlossen"}</Chip>;
+}
+
+/** Stand des Infobanners: kurz für die Kopfzeile, als Satz für die Seite */
+function bannerState(v: Modules["banner"], data: FirmendatenData, today: string): { chip: string; tone: ChipTone; text: string } {
+	if (!v.enabled) return { chip: "Aus", tone: "neutral", text: "Aus. Die Angaben bleiben gespeichert." };
+	if (!v.text.trim()) return { chip: "Ohne Text", tone: "warn", text: "Ohne Text erscheint kein Banner." };
+	const snap = buildSnapshot(data).content.banner;
+	if (!snap) return { chip: "Bitte prüfen", tone: "warn", text: "Bitte prüfe die markierten Angaben." };
+	const where = snap.auto ? "am Seitenanfang" : "dort, wo der Baustein „Infobanner“ steht";
+	switch (bannerPhase(snap, today)) {
+		case "ended":
+			return { chip: "Abgelaufen", tone: "warn", text: `Abgelaufen am ${dateLabel(snap.to, "de")}. Auf der Website erscheint nichts mehr.` };
+		case "before":
+			return { chip: "Geplant", tone: "info", text: `Erscheint ab ${dateLabel(snap.from, "de")} ${where}.` };
+		default:
+			return { chip: "Wird angezeigt", tone: "ok", text: `Wird angezeigt ${where}${snap.to ? `, bis einschließlich ${dateLabel(snap.to, "de")}` : ""}.` };
+	}
+}
+
+export function BannerStatus(props: { value: Modules["banner"]; data: FirmendatenData; timeZone: string }) {
+	const now = useToday(props.timeZone);
+	const s = bannerState(props.value, props.data, now.date);
+	return <Chip tone={s.tone}>{s.chip}</Chip>;
+}
+
 // ------------------------------------------------------------------ Öffnungszeiten
 
 const slotAt = (day: DayHours | undefined, i: number): Slot => day?.slots[i] ?? EMPTY_SLOT;
@@ -118,6 +193,8 @@ export function HoursPage(props: ModuleProps<"hours"> & { onGoCompany: () => voi
 	const labels = dayLabels("de");
 	const [second, setSecond] = React.useState<Set<DayKey>>(() => new Set(DAY_KEYS.filter((d) => slotAt(v.days[d], 1).from || slotAt(v.days[d], 1).to)));
 	const [notice, setNotice] = React.useState("");
+	const [display, setDisplay] = React.useState(false);
+	const styleErrors = !!(props.errors.suffix || props.errors.closed_label);
 
 	const setDay = (d: DayKey, day: DayHours) => props.set({ days: { ...v.days, [d]: day } });
 	const setSlot = (d: DayKey, i: number, edge: keyof Slot, value: string) => {
@@ -167,24 +244,45 @@ export function HoursPage(props: ModuleProps<"hours"> & { onGoCompany: () => voi
 	const checked = props.data.modules.hours;
 	const snap = React.useMemo(() => buildSnapshot(props.data).content.hours, [props.data]);
 	const today = dayFor(checked.days, checked.special, now.date);
-	const openNow = isOpenAt(checked.days, checked.special, now.date, now.time);
 	const todayLabel = labels[DAY_KEYS[(new Date(`${now.date}T12:00:00Z`).getUTCDay() + 6) % 7]!].long;
 	const suffix = checked.suffix.trim();
 
-	return (
+	const holidayInfo = (
 		<>
-			<div className="fd-card fd-today" role="status">
-				<span className={`fd-dot${openNow ? " fd-dot--open" : ""}`} aria-hidden />
-				<div>
-					<strong>{openNow ? "Jetzt geöffnet" : "Jetzt geschlossen"}</strong>
-					<span className="fd-help">
-						Heute, {todayLabel}: {today.closed || !today.slots.length ? checked.closed_label || "geschlossen" : today.slots.map((s) => slotText(s, suffix)).join(", ")}
-						{today.special ? ` · Sondertermin${today.note ? `: ${today.note}` : ""}` : ""} · Zeitzone {props.timeZone}
-					</span>
-				</div>
-			</div>
-			<div className="fd-mgrid">
-				<Section title="Reguläre Zeiten" intro={info("hours", "days").help}>
+			<p>Vergangene Termine erscheinen nicht mehr auf der Website.</p>
+			<p>Eingetragen werden die Feiertage der nächsten zwölf Monate, die im ganzen Land gelten. Feiertage einzelner Gemeinden trägst du selbst ein.</p>
+		</>
+	);
+
+	return (
+			<MainAside
+				asideLabel="Vorschau"
+				asideWidth="minmax(300px,2fr)"
+				aside={
+					<Preview note="Tage mit gleichen Zeiten werden zusammengefasst. Schrift und Farben übernimmt die Website.">
+						<p className="fd-pv-today">
+							Heute, {todayLabel}: {today.closed || !today.slots.length ? checked.closed_label || "geschlossen" : today.slots.map((x) => slotText(x, suffix)).join(", ")}
+							{today.special ? ` · Sondertermin${today.note ? `: ${today.note}` : ""}` : ""}
+							<span className="fd-help">Zeitzone {props.timeZone}</span>
+						</p>
+						{snap?.grouped.length ? (
+							<dl className="fd-pv-hours">
+								{snap.grouped.map((r) => (
+									<div key={r.short}>
+										<dt>{r.short}</dt>
+										<dd>{r.closed || !r.times.length ? snap.closedLabel : r.times.map((t) => <div key={t}>{t}</div>)}</dd>
+									</div>
+								))}
+							</dl>
+						) : (
+							<p className="fd-help">Noch keine Zeiten.</p>
+						)}
+						{snap ? <UpcomingSpecial rows={snap.specialOut} today={now.date} closedLabel={snap.closedLabel} /> : null}
+						{snap?.note ? <p className="fd-pv-note">{snap.note}</p> : null}
+					</Preview>
+				}
+			>
+				<Card title="Reguläre Zeiten" intro="Zwei Zeitfenster je Tag sind möglich, etwa für eine Mittagspause." info={<p>{info("hours", "days").help}</p>}>
 					<div className="fd-days">
 						{DAY_KEYS.map((d) => {
 							const day = v.days[d];
@@ -210,22 +308,20 @@ export function HoursPage(props: ModuleProps<"hours"> & { onGoCompany: () => voi
 													i === 1 && !showSecond ? null : (
 														<div key={i} className="fd-slot">
 															{i === 1 ? <span className="fd-and">und</span> : null}
-															<TimeInput label={`${labels[d].long}${i ? ", zweites Zeitfenster" : ""} von`} value={slotAt(day, i).from} onChange={(x) => setSlot(d, i, "from", x)} />
+															<TimeInput error={props.errors[`days.${d}.slots.${i}`]} label={`${labels[d].long}${i ? ", zweites Zeitfenster" : ""} von`} value={slotAt(day, i).from} onChange={(x) => setSlot(d, i, "from", x)} />
 															<span aria-hidden>–</span>
-															<TimeInput label={`${labels[d].long}${i ? ", zweites Zeitfenster" : ""} bis`} value={slotAt(day, i).to} onChange={(x) => setSlot(d, i, "to", x)} />
+															<TimeInput error={props.errors[`days.${d}.slots.${i}`]} label={`${labels[d].long}${i ? ", zweites Zeitfenster" : ""} bis`} value={slotAt(day, i).to} onChange={(x) => setSlot(d, i, "to", x)} />
 															{i === 1 ? (
-																<button type="button" className="fd-btn fd-btn--ghost fd-btn--icon" aria-label={`Zweites Zeitfenster am ${labels[d].long} entfernen`} title="Zweites Zeitfenster entfernen" onClick={() => removeSecond(d)}>
-																	×
-																</button>
+																<Button variant="icon" size="sm" icon="trash" label={`Zweites Zeitfenster am ${labels[d].long} entfernen`} title="Zweites Zeitfenster entfernen" onClick={() => removeSecond(d)} />
 															) : null}
 														</div>
 													),
 												)
 											: null}
 										{open && !showSecond ? (
-											<button type="button" className="fd-linkbtn" onClick={() => setSecond((s) => new Set(s).add(d))}>
-												+ Pause
-											</button>
+											<Button size="sm" icon="plus" label={`Pause am ${labels[d].long} hinzufügen`} onClick={() => setSecond((s) => new Set(s).add(d))}>
+												Pause
+											</Button>
 										) : null}
 										{props.errors[`days.${d}.slots.0`] || props.errors[`days.${d}.slots.1`] ? (
 											<p className="fd-error fd-day__error">{props.errors[`days.${d}.slots.0`] ?? props.errors[`days.${d}.slots.1`]}</p>
@@ -235,54 +331,15 @@ export function HoursPage(props: ModuleProps<"hours"> & { onGoCompany: () => voi
 							);
 						})}
 					</div>
-					<div className="fd-card__foot">
-						<button type="button" className="fd-btn fd-btn--sm" onClick={copyMonday}>
-							Montag auf Dienstag bis Freitag übertragen
-						</button>
-					</div>
-					<div className="fd-field" style={{ marginTop: 16 }}>
-						<label className="fd-label" htmlFor="fd-hours-note">
-							{info("hours", "note").label} <span className="fd-optional">optional</span>
-						</label>
-						<textarea
-							id="fd-hours-note"
-							className="fd-input"
-							rows={2}
-							maxLength={1000}
-							placeholder="Etwa: Termine auch außerhalb der Zeiten nach Vereinbarung"
-							value={v.note}
-							onChange={(e) => props.set({ note: e.target.value })}
-						/>
-						{props.errors.note ? <p className="fd-error">{props.errors.note}</p> : null}
-					</div>
-				</Section>
-				<aside className="fd-card fd-side">
-					<h3>So sieht es aus</h3>
-					<div className="fd-preview" style={{ marginTop: 12 }}>
-						{snap?.grouped.length ? (
-							<dl className="fd-pv-hours">
-								{snap.grouped.map((r) => (
-									<div key={r.short}>
-										<dt>{r.short}</dt>
-										<dd>{r.closed || !r.times.length ? snap.closedLabel : r.times.map((t) => <div key={t}>{t}</div>)}</dd>
-									</div>
-								))}
-							</dl>
-						) : (
-							<p className="fd-help">Noch keine Zeiten.</p>
-						)}
-						{snap ? <UpcomingSpecial rows={snap.specialOut} today={now.date} closedLabel={snap.closedLabel} /> : null}
-						{snap?.note ? <p className="fd-pv-note">{snap.note}</p> : null}
-					</div>
-					<p className="fd-help" style={{ marginTop: 10 }}>
-						Tage mit gleichen Zeiten werden zusammengefasst. Auf der Website übernimmt die Liste Schrift und Farben der Seite.
-					</p>
-				</aside>
-			</div>
+					<Button size="sm" icon="copy" className="fd-start" onClick={copyMonday}>
+						Montag auf Dienstag bis Freitag übertragen
+					</Button>
+					<TextField id="fd-hours-note" label={info("hours", "note").label} optional rows={2} maxLength={1000} placeholder="Etwa: Termine auch außerhalb der Zeiten nach Vereinbarung" value={v.note} error={props.errors.note} onChange={(x) => props.set({ note: x })} />
+				</Card>
 
-			<Section title="Feiertage und Urlaub" intro="Haben an diesem Tag Vorrang vor den regulären Zeiten. Ohne Uhrzeiten gilt der Tag als geschlossen.">
+				<Card title="Feiertage und Urlaub" intro="Haben an diesem Tag Vorrang. Ohne Uhrzeiten gilt der Tag als geschlossen." info={holidayInfo}>
+				{special.length === 0 ? <ListEmpty text="Noch keine Termine." /> : null}
 				<div className="fd-rep">
-					{special.length === 0 ? <p className="fd-empty">Noch keine Termine.</p> : null}
 					{special.map((row, i) => {
 						const isPast = !!row.date && row.date < now.date;
 						const err = (f: string) => props.errors[`special.${i}.${f}`];
@@ -293,7 +350,7 @@ export function HoursPage(props: ModuleProps<"hours"> & { onGoCompany: () => voi
 									type="date"
 									className="fd-input fd-date"
 									aria-label={`Datum, Termin ${i + 1}`}
-									aria-invalid={err("date") ? true : undefined}
+									{...invalid(err("date"))}
 									value={row.date}
 									onChange={(e) => ops.update(i, { date: e.target.value })}
 								/>
@@ -311,7 +368,7 @@ export function HoursPage(props: ModuleProps<"hours"> & { onGoCompany: () => voi
 										<>
 											<TimeInput label={`${name} von`} value={row.from} onChange={(x) => ops.update(i, { from: x })} />
 											<span aria-hidden>–</span>
-											<TimeInput label={`${name} bis`} value={row.to} onChange={(x) => ops.update(i, { to: x })} />
+											<TimeInput error={err("to")} label={`${name} bis`} value={row.to} onChange={(x) => ops.update(i, { to: x })} />
 										</>
 									)}
 								</div>
@@ -320,91 +377,76 @@ export function HoursPage(props: ModuleProps<"hours"> & { onGoCompany: () => voi
 									aria-label={`Hinweis, ${name}`}
 									placeholder="Hinweis, etwa Heiligabend"
 									maxLength={120}
+									{...invalid(err("note"))}
 									value={row.note}
 									onChange={(e) => ops.update(i, { note: e.target.value })}
 								/>
 								<div className="fd-rep__tools">
-									{isPast ? <span className="fd-chip">vergangen</span> : null}
-									<button type="button" className="fd-btn fd-btn--ghost fd-btn--icon fd-btn--danger" aria-label={`${name} entfernen`} title="Entfernen" onClick={() => ops.remove(i)}>
-										×
-									</button>
+									{isPast ? <Chip>vergangen</Chip> : null}
+									<Button variant="icon" size="sm" icon="trash" label={`${name} entfernen`} title="Entfernen" onClick={() => ops.remove(i)} />
 								</div>
 								{err("date") || err("to") || err("note") ? <p className="fd-error fd-rep__error">{err("date") ?? err("to") ?? err("note")}</p> : null}
 							</div>
 						);
 					})}
 				</div>
-				<div className="fd-card__foot">
-					<button
-						type="button"
-						className="fd-btn fd-btn--sm"
-						disabled={special.length >= 100}
-						onClick={() => (ops.add({ date: "", closed: true, from: "", to: "", note: "" }), setNotice(""))}
-					>
-						+ Termin hinzufügen
-					</button>
+				<div className="fd-actions">
+					<Button size="sm" icon="plus" disabled={special.length >= 100} onClick={() => (ops.add({ date: "", closed: true, from: "", to: "", note: "" }), setNotice(""))}>
+						Termin hinzufügen
+					</Button>
 					{stateLabel ? (
-						<button type="button" className="fd-btn fd-btn--sm" disabled={!missingHolidays.length || special.length >= 100} title={missingHolidays.length ? undefined : "Alle Feiertage stehen schon in der Liste."} onClick={addHolidays}>
+						<Button size="sm" disabled={!missingHolidays.length || special.length >= 100} title={missingHolidays.length ? undefined : "Alle Feiertage stehen schon in der Liste."} onClick={addHolidays}>
 							Feiertage in {stateLabel} eintragen
-						</button>
-					) : null}
-					{past ? (
-						<button type="button" className="fd-btn fd-btn--sm fd-btn--ghost" onClick={() => props.set({ special: special.filter((s) => !s.date || s.date >= now.date) })}>
-							Vergangene entfernen ({past})
-						</button>
-					) : null}
-					{notice ? (
-						<span className="fd-help" role="status">
-							{notice}
-						</span>
-					) : null}
-				</div>
-				<p className="fd-help" style={{ marginTop: 10 }}>
-					Vergangene Termine erscheinen nicht mehr auf der Website.{" "}
-					{stateLabel ? (
-						"Eingetragen werden die Feiertage der nächsten zwölf Monate, die im ganzen Land gelten; Feiertage einzelner Gemeinden trägst du selbst ein."
+						</Button>
 					) : (
-						<>
-							Trägst du unter{" "}
-							<button type="button" className="fd-linkbtn" style={{ padding: 0 }} onClick={props.onGoCompany}>
-								Firma
-							</button>{" "}
-							das Bundesland ein, kannst du die Feiertage mit einem Klick übernehmen.
-						</>
+						<Button size="sm" onClick={props.onGoCompany}>
+							Bundesland für Feiertage wählen
+						</Button>
 					)}
-				</p>
-			</Section>
+					{past ? (
+						<Button size="sm" onClick={() => props.set({ special: special.filter((s) => !s.date || s.date >= now.date) })}>
+							Vergangene entfernen ({past})
+						</Button>
+					) : null}
+					<span className="fd-help" role="status">
+						{notice}
+					</span>
+				</div>
+				</Card>
 
-			<section className="fd-card">
-				<details className="fd-more" style={{ borderTop: 0, marginTop: 0, paddingTop: 0 }}>
-					<summary>Darstellung · „Uhr“, „geschlossen“, Sprache</summary>
-					<div className="fd-more__body fd-fields">
-						<FRow label={info("hours", "suffix").label} htmlFor="fd-hours-suffix" error={props.errors.suffix}>
-							<input id="fd-hours-suffix" className="fd-input" style={{ maxWidth: 160 }} maxLength={20} value={v.suffix} onChange={(e) => props.set({ suffix: e.target.value })} />
-						</FRow>
-						<FRow label={info("hours", "closed_label").label} htmlFor="fd-hours-closed" error={props.errors.closed_label}>
-							<input id="fd-hours-closed" className="fd-input" style={{ maxWidth: 240 }} maxLength={40} value={v.closed_label} onChange={(e) => props.set({ closed_label: e.target.value })} />
-						</FRow>
-						<FRow label={info("hours", "day_language").label} htmlFor="fd-hours-lang" help={info("hours", "day_language").help}>
-							<Select
-								id="fd-hours-lang"
-								value={v.day_language}
-								options={[
-									{ value: "de", label: "Immer Deutsch" },
-									{ value: "site", label: "Sprache der Website" },
-								]}
-								onChange={(x) => props.set({ day_language: x })}
-							/>
-						</FRow>
+				<ListGroup
+					variant="card"
+					plain
+					title="Darstellung"
+					summary={[v.suffix, v.closed_label, v.day_language === "de" ? "Deutsch" : "Sprache der Website"].filter(Boolean).join(" · ")}
+					open={display || styleErrors}
+					onToggle={styleErrors ? undefined : () => setDisplay(!display)}
+				>
+					<div className="fd-fields">
+						<TextField id="fd-hours-suffix" label={info("hours", "suffix").label} width="s" maxLength={20} value={v.suffix} error={props.errors.suffix} onChange={(x) => props.set({ suffix: x })} />
+						<TextField id="fd-hours-closed" label={info("hours", "closed_label").label} width="s" maxLength={40} value={v.closed_label} error={props.errors.closed_label} onChange={(x) => props.set({ closed_label: x })} />
+						<Field id="fd-hours-lang" label={info("hours", "day_language").label} hint={info("hours", "day_language").help} width="m">
+							{(describedBy) => (
+								<Select
+									id="fd-hours-lang"
+									describedBy={describedBy}
+									value={v.day_language}
+									options={[
+										{ value: "de", label: "Immer Deutsch" },
+										{ value: "site", label: "Sprache der Website" },
+									]}
+									onChange={(x) => props.set({ day_language: x })}
+								/>
+							)}
+						</Field>
 					</div>
-				</details>
-			</section>
-		</>
+				</ListGroup>
+			</MainAside>
 	);
 }
 
-function TimeInput(props: { label: string; value: string; onChange: (v: string) => void }) {
-	return <input type="time" className="fd-input fd-time" aria-label={props.label} value={props.value} onChange={(e) => props.onChange(e.target.value)} />;
+function TimeInput(props: { label: string; value: string; error?: string; onChange: (v: string) => void }) {
+	return <input type="time" className="fd-input fd-time" {...invalid(props.error)} aria-label={props.label} value={props.value} onChange={(e) => props.onChange(e.target.value)} />;
 }
 
 function UpcomingSpecial(props: { rows: { date: string; label: string; closed: boolean; time: string; note: string }[]; today: string; closedLabel: string }) {
@@ -412,7 +454,7 @@ function UpcomingSpecial(props: { rows: { date: string; label: string; closed: b
 	if (!rows.length) return null;
 	return (
 		<>
-			<h4 style={{ margin: "14px 0 6px" }}>Abweichende Zeiten</h4>
+			<h4>Abweichende Zeiten</h4>
 			<dl className="fd-pv-hours">
 				{rows.map((r) => (
 					<div key={r.date}>
@@ -439,57 +481,16 @@ export function PricesPage(props: ModuleProps<"prices">) {
 	}, [props.data]);
 	const snap = React.useMemo(() => buildSnapshot(props.data).content.prices, [props.data]);
 	return (
-		<div className="fd-mgrid">
-			<div className="fd-stack">
-				<Section title="Positionen" intro={info("prices", "items").help}>
-					<div className="fd-rep">
-						{v.items.length === 0 ? <p className="fd-empty">Noch keine Positionen.</p> : null}
-						{v.items.map((row, i) => {
-							const name = row.label || `Position ${i + 1}`;
-							const err = props.errors[`items.${i}.label`] ?? props.errors[`items.${i}.price`] ?? props.errors[`items.${i}.group`] ?? props.errors[`items.${i}.note`];
-							return (
-								<div key={i} className="fd-rep__row fd-price">
-									<input className="fd-input" aria-label={`Gruppe, ${name}`} placeholder="Gruppe (optional)" maxLength={100} value={row.group} onChange={(e) => ops.update(i, { group: e.target.value })} />
-									<input className="fd-input" aria-label={`Leistung, Position ${i + 1}`} placeholder="Leistung" maxLength={200} value={row.label} onChange={(e) => ops.update(i, { label: e.target.value })} />
-									<input className="fd-input" aria-label={`Preis, ${name}`} placeholder="Preis, etwa ab 80 €" maxLength={60} value={row.price} onChange={(e) => ops.update(i, { price: e.target.value })} />
-									<input className="fd-input fd-price__note" aria-label={`Hinweis, ${name}`} placeholder="Hinweis (optional), etwa pro Stunde" maxLength={200} value={row.note} onChange={(e) => ops.update(i, { note: e.target.value })} />
-									<RowTools index={i} count={v.items.length} label={name} onMove={ops.move} onRemove={() => ops.remove(i)} />
-									{err ? <p className="fd-error fd-rep__error">{err}</p> : null}
-								</div>
-							);
-						})}
-					</div>
-					<div className="fd-card__foot">
-						<button type="button" className="fd-btn fd-btn--sm" disabled={v.items.length >= 200} onClick={() => ops.add({ group: v.items[v.items.length - 1]?.group ?? "", label: "", price: "", note: "" })}>
-							+ Position hinzufügen
-						</button>
-					</div>
-				</Section>
-				<Section title="Texte">
-					<div className="fd-fields">
-						<FRow label={info("prices", "intro").label} htmlFor="fd-prices-intro" optional error={props.errors.intro}>
-							<textarea id="fd-prices-intro" className="fd-input" rows={3} maxLength={2000} value={v.intro} onChange={(e) => props.set({ intro: e.target.value })} />
-						</FRow>
-						<FRow label="Umsatzsteuer" basis={info("prices", "vat_note").basis}>
-							<Toggle checked={v.vat_note} onChange={(x) => props.set({ vat_note: x })} label={info("prices", "vat_note").label} help={info("prices", "vat_note").help} />
-						</FRow>
-						{v.vat_note ? (
-							<FRow label={info("prices", "footnote").label} htmlFor="fd-prices-foot" optional help={fallback ? `Leer gilt: ${fallback}` : "Unter Firma › Steuer ist noch nichts eingetragen."} error={props.errors.footnote}>
-								<textarea id="fd-prices-foot" className="fd-input" rows={2} maxLength={1000} placeholder={fallback} value={v.footnote} onChange={(e) => props.set({ footnote: e.target.value })} />
-							</FRow>
-						) : null}
-					</div>
-				</Section>
-			</div>
-			<aside className="fd-card fd-side">
-				<h3>So sieht es aus</h3>
-				<div className="fd-preview" style={{ marginTop: 12 }}>
+		<MainAside
+			asideLabel="Vorschau"
+			aside={
+				<Preview>
 					{snap ? (
 						<>
 							{snap.intro ? <p>{snap.intro}</p> : null}
 							{snap.groups.map((g) => (
 								<React.Fragment key={g.name || "-"}>
-									{g.name ? <h4 style={{ margin: "12px 0 4px" }}>{g.name}</h4> : null}
+									{g.name ? <h4>{g.name}</h4> : null}
 									<dl className="fd-pv-prices">
 										{g.items.map((it, n) => (
 											<div key={n}>
@@ -508,9 +509,52 @@ export function PricesPage(props: ModuleProps<"prices">) {
 					) : (
 						<p className="fd-help">Noch keine Positionen.</p>
 					)}
-				</div>
-			</aside>
-		</div>
+				</Preview>
+			}
+		>
+				<Card title="Positionen" intro="Gleiche Gruppe, gemeinsame Überschrift." info={<p>{info("prices", "items").help}</p>}>
+					{v.items.length === 0 ? <ListEmpty text="Noch keine Positionen." /> : null}
+					<div className="fd-rep">
+						{v.items.map((row, i) => {
+							const name = row.label || `Position ${i + 1}`;
+							const err = props.errors[`items.${i}.label`] ?? props.errors[`items.${i}.price`] ?? props.errors[`items.${i}.group`] ?? props.errors[`items.${i}.note`];
+							return (
+								<div key={i} className="fd-rep__row fd-price">
+									<input className="fd-input" aria-label={`Gruppe, ${name}`} placeholder="Gruppe" maxLength={100} value={row.group} {...invalid(props.errors[`items.${i}.group`])} onChange={(e) => ops.update(i, { group: e.target.value })} />
+									<input className="fd-input" {...invalid(props.errors[`items.${i}.label`])} aria-label={`Leistung, Position ${i + 1}`} placeholder="Leistung" maxLength={200} value={row.label} onChange={(e) => ops.update(i, { label: e.target.value })} />
+									<input className="fd-input fd-price__price" {...invalid(props.errors[`items.${i}.price`])} aria-label={`Preis, ${name}`} placeholder="Preis, etwa ab 80 €" maxLength={60} value={row.price} onChange={(e) => ops.update(i, { price: e.target.value })} />
+									<input className="fd-input fd-price__note" {...invalid(props.errors[`items.${i}.note`])} aria-label={`Hinweis, ${name}`} placeholder="Hinweis (optional), etwa pro Stunde" maxLength={200} value={row.note} onChange={(e) => ops.update(i, { note: e.target.value })} />
+									<RowTools index={i} count={v.items.length} label={name} onMove={ops.move} onRemove={() => ops.remove(i)} />
+									{err ? <p className="fd-error fd-rep__error">{err}</p> : null}
+								</div>
+							);
+						})}
+					</div>
+					<Button size="sm" icon="plus" className="fd-start" disabled={v.items.length >= 200} onClick={() => ops.add({ group: v.items[v.items.length - 1]?.group ?? "", label: "", price: "", note: "" })}>
+						Position hinzufügen
+					</Button>
+				</Card>
+				<Card title="Texte">
+					<div className="fd-fields">
+						<TextField id="fd-prices-intro" label={info("prices", "intro").label} optional rows={3} maxLength={2000} value={v.intro} error={props.errors.intro} onChange={(x) => props.set({ intro: x })} />
+						<ModuleToggle module="prices" field="vat_note" checked={v.vat_note} onChange={(x) => props.set({ vat_note: x })} />
+						{v.vat_note ? (
+							<TextField
+								id="fd-prices-foot"
+								label={info("prices", "footnote").label}
+								optional
+								rows={2}
+								maxLength={1000}
+								hint={fallback ? `Leer gilt: ${fallback}` : "Unter Firma › Steuer ist noch nichts eingetragen."}
+								placeholder={fallback}
+								value={v.footnote}
+								error={props.errors.footnote}
+								onChange={(x) => props.set({ footnote: x })}
+							/>
+						) : null}
+					</div>
+				</Card>
+		</MainAside>
 	);
 }
 
@@ -550,62 +594,10 @@ export function SocialPage(props: ModuleProps<"social">) {
 		ops.update(i, auto && detected ? { url, platform: detected } : { url });
 	};
 	return (
-		<div className="fd-mgrid">
-			<div className="fd-stack">
-				<Section title="Profile" intro={info("social", "items").help}>
-					<div className="fd-rep">
-						{v.items.length === 0 ? <p className="fd-empty">Noch keine Profile.</p> : null}
-						{v.items.map((row, i) => {
-							const name = row.label || PLATFORMS[row.platform] || `Profil ${i + 1}`;
-							const err = props.errors[`items.${i}.url`] ?? props.errors[`items.${i}.platform`] ?? props.errors[`items.${i}.label`];
-							return (
-								<div key={i} className="fd-rep__row fd-social">
-									<PlatformIcon platform={row.platform} className="fd-social__icon" />
-									<input
-										className="fd-input"
-										type="url"
-										aria-label={`Adresse, Profil ${i + 1}`}
-										aria-invalid={props.errors[`items.${i}.url`] ? true : undefined}
-										placeholder="https://www.instagram.com/…"
-										spellCheck={false}
-										maxLength={500}
-										value={row.url}
-										onChange={(e) => setUrl(i, e.target.value)}
-									/>
-									<Select label={`Plattform, ${name}`} value={row.platform} options={PLATFORM_OPTIONS} onChange={(x) => ops.update(i, { platform: x })} />
-									<input className="fd-input" aria-label={`Bezeichnung, ${name}`} placeholder={PLATFORMS[row.platform] ?? "Bezeichnung"} maxLength={80} value={row.label} onChange={(e) => ops.update(i, { label: e.target.value })} />
-									<RowTools index={i} count={v.items.length} label={name} onMove={ops.move} onRemove={() => ops.remove(i)} />
-									{err ? <p className="fd-error fd-rep__error">{err}</p> : null}
-								</div>
-							);
-						})}
-					</div>
-					<div className="fd-card__foot">
-						<button type="button" className="fd-btn fd-btn--sm" disabled={v.items.length >= 30} onClick={() => ops.add({ platform: "other", label: "", url: "" })}>
-							+ Profil hinzufügen
-						</button>
-					</div>
-				</Section>
-				<Section title="Darstellung">
-					<div className="fd-fields">
-						<FRow label={info("social", "layout").label}>
-							<Seg label={info("social", "layout").label} value={v.layout} options={{ list: "Untereinander", row: "Nebeneinander" }} onChange={(x) => props.set({ layout: x })} />
-						</FRow>
-						<FRow label="Links">
-							<div className="fd-stack">
-								<Toggle checked={v.rel_me} onChange={(x) => props.set({ rel_me: x })} label={info("social", "rel_me").label} help={info("social", "rel_me").help} />
-								<Toggle checked={v.new_tab} onChange={(x) => props.set({ new_tab: x })} label={info("social", "new_tab").label} help={info("social", "new_tab").help} />
-								{v.new_tab && (!v.show_icons || v.show_labels) ? <Toggle checked={v.new_tab_icon} onChange={(x) => props.set({ new_tab_icon: x })} label={info("social", "new_tab_icon").label} help={info("social", "new_tab_icon").help} /> : null}
-								<Toggle checked={v.show_icons} onChange={(x) => props.set({ show_icons: x })} label={info("social", "show_icons").label} help={info("social", "show_icons").help} />
-								{v.show_icons ? <Toggle checked={v.show_labels} onChange={(x) => props.set({ show_labels: x })} label={info("social", "show_labels").label} help={info("social", "show_labels").help} /> : null}
-							</div>
-						</FRow>
-					</div>
-				</Section>
-			</div>
-			<aside className="fd-card fd-side">
-				<h3>So sieht es aus</h3>
-				<div className="fd-preview" style={{ marginTop: 12 }}>
+		<MainAside
+			asideLabel="Vorschau"
+			aside={
+				<Preview>
 					{snap ? (
 						<ul className={`fd-pv-social fd-pv-social--${snap.layout}`}>
 							{snap.items.map((it, n) => (
@@ -621,9 +613,52 @@ export function SocialPage(props: ModuleProps<"social">) {
 					) : (
 						<p className="fd-help">Noch keine Profile.</p>
 					)}
-				</div>
-			</aside>
-		</div>
+				</Preview>
+			}
+		>
+				<Card title="Profile" intro="Die Plattform erkennen wir an der Adresse." info={<p>{info("social", "items").help}</p>}>
+					{v.items.length === 0 ? <ListEmpty text="Noch keine Profile." /> : null}
+					<div className="fd-rep">
+						{v.items.map((row, i) => {
+							const name = row.label || PLATFORMS[row.platform] || `Profil ${i + 1}`;
+							const err = props.errors[`items.${i}.url`] ?? props.errors[`items.${i}.platform`] ?? props.errors[`items.${i}.label`];
+							return (
+								<div key={i} className="fd-rep__row fd-social">
+									<PlatformIcon platform={row.platform} className="fd-social__icon" />
+									<input
+										className="fd-input"
+										type="url"
+										aria-label={`Adresse, Profil ${i + 1}`}
+										{...invalid(props.errors[`items.${i}.url`])}
+										placeholder="https://www.instagram.com/…"
+										spellCheck={false}
+										maxLength={500}
+										value={row.url}
+										onChange={(e) => setUrl(i, e.target.value)}
+									/>
+									<Select label={`Plattform, ${name}`} value={row.platform} options={PLATFORM_OPTIONS} onChange={(x) => ops.update(i, { platform: x })} />
+									<input className="fd-input" {...invalid(props.errors[`items.${i}.label`])} aria-label={`Bezeichnung, ${name}`} placeholder={PLATFORMS[row.platform] ?? "Bezeichnung"} maxLength={80} value={row.label} onChange={(e) => ops.update(i, { label: e.target.value })} />
+									<RowTools index={i} count={v.items.length} label={name} onMove={ops.move} onRemove={() => ops.remove(i)} />
+									{err ? <p className="fd-error fd-rep__error">{err}</p> : null}
+								</div>
+							);
+						})}
+					</div>
+					<Button size="sm" icon="plus" className="fd-start" disabled={v.items.length >= 30} onClick={() => ops.add({ platform: "other", label: "", url: "" })}>
+						Profil hinzufügen
+					</Button>
+				</Card>
+				<Card title="Darstellung">
+					<div className="fd-fields">
+						<Choice label={info("social", "layout").label} value={v.layout} options={{ list: "Untereinander", row: "Nebeneinander" }} onChange={(x) => props.set({ layout: x })} />
+						<ModuleToggle module="social" field="show_icons" checked={v.show_icons} onChange={(x) => props.set({ show_icons: x })} />
+						{v.show_icons ? <ModuleToggle module="social" field="show_labels" checked={v.show_labels} onChange={(x) => props.set({ show_labels: x })} /> : null}
+						<ModuleToggle module="social" field="new_tab" checked={v.new_tab} onChange={(x) => props.set({ new_tab: x })} />
+						{v.new_tab && (!v.show_icons || v.show_labels) ? <ModuleToggle module="social" field="new_tab_icon" checked={v.new_tab_icon} onChange={(x) => props.set({ new_tab_icon: x })} /> : null}
+						<ModuleToggle module="social" field="rel_me" checked={v.rel_me} onChange={(x) => props.set({ rel_me: x })} />
+					</div>
+				</Card>
+		</MainAside>
 	);
 }
 
@@ -635,62 +670,14 @@ export function FaqPage(props: ModuleProps<"faq">) {
 	const snap = React.useMemo(() => buildSnapshot(props.data).content.faq, [props.data]);
 	const unanswered = v.items.filter((i) => i.question.trim() && !i.answer.trim()).length;
 	return (
-		<div className="fd-mgrid">
-			<div className="fd-stack">
-				<Section title="Fragen" intro={info("faq", "items").help}>
-					<div className="fd-rep">
-						{v.items.length === 0 ? <p className="fd-empty">Noch keine Fragen.</p> : null}
-						{v.items.map((row, i) => {
-							const name = row.question || `Frage ${i + 1}`;
-							const err = props.errors[`items.${i}.question`] ?? props.errors[`items.${i}.answer`] ?? props.errors[`items.${i}.group`];
-							return (
-								<div key={i} className="fd-rep__row fd-faq">
-									<div className="fd-faq__head">
-										<input className="fd-input" aria-label={`Frage ${i + 1}`} placeholder="Frage" maxLength={300} value={row.question} onChange={(e) => ops.update(i, { question: e.target.value })} />
-										<input className="fd-input" aria-label={`Gruppe, ${name}`} placeholder="Gruppe (optional)" maxLength={100} value={row.group} onChange={(e) => ops.update(i, { group: e.target.value })} />
-										<RowTools index={i} count={v.items.length} label={name} onMove={ops.move} onRemove={() => ops.remove(i)} />
-									</div>
-									<textarea className="fd-input" aria-label={`Antwort, ${name}`} placeholder="Antwort" rows={3} maxLength={3000} value={row.answer} onChange={(e) => ops.update(i, { answer: e.target.value })} />
-									{err ? <p className="fd-error">{err}</p> : null}
-								</div>
-							);
-						})}
-					</div>
-					<div className="fd-card__foot">
-						<button type="button" className="fd-btn fd-btn--sm" disabled={v.items.length >= 100} onClick={() => ops.add({ group: v.items[v.items.length - 1]?.group ?? "", question: "", answer: "" })}>
-							+ Frage hinzufügen
-						</button>
-						{unanswered ? <span className="fd-help">{unanswered === 1 ? "Eine Frage hat" : `${unanswered} Fragen haben`} noch keine Antwort.</span> : null}
-					</div>
-				</Section>
-				<Section title="Darstellung und Suchmaschinen">
-					<div className="fd-fields">
-						<FRow label={info("faq", "style").label}>
-							<Seg label={info("faq", "style").label} value={v.style} options={{ details: "Aufklappbar", dl: "Ausgeschrieben" }} onChange={(x) => props.set({ style: x })} />
-						</FRow>
-						{v.style === "details" ? (
-							<FRow label="Aufklappen">
-								<Toggle checked={v.open_first} onChange={(x) => props.set({ open_first: x })} label={info("faq", "open_first").label} />
-							</FRow>
-						) : null}
-						<FRow label="Google">
-							<Toggle checked={v.schema} onChange={(x) => props.set({ schema: x })} label={info("faq", "schema").label} help={info("faq", "schema").help} />
-						</FRow>
-						{v.schema ? (
-							<FRow label={info("faq", "schema_page").label} htmlFor="fd-faq-target" help={info("faq", "schema_page").help} error={props.errors.schema_page}>
-								<input id="fd-faq-target" className="fd-input fd-mono" style={{ maxWidth: 260 }} spellCheck={false} maxLength={300} value={v.schema_page} onChange={(e) => props.set({ schema_page: e.target.value })} />
-							</FRow>
-						) : null}
-					</div>
-				</Section>
-			</div>
-			<aside className="fd-card fd-side">
-				<h3>So sieht es aus</h3>
-				<div className="fd-preview fd-pv-faq" style={{ marginTop: 12 }}>
+		<MainAside
+			asideLabel="Vorschau"
+			aside={
+				<Preview className="fd-pv-faq">
 					{snap ? (
 						snap.groups.map((g) => (
 							<React.Fragment key={g.name || "-"}>
-								{g.name ? <h4 style={{ margin: "12px 0 4px" }}>{g.name}</h4> : null}
+								{g.name ? <h4>{g.name}</h4> : null}
 								{snap.style === "details" ? (
 									g.items.map((it, n) => (
 										<details key={n} open={snap.openFirst && n === 0 && g === snap.groups[0]}>
@@ -713,9 +700,57 @@ export function FaqPage(props: ModuleProps<"faq">) {
 					) : (
 						<p className="fd-help">Noch keine Fragen.</p>
 					)}
-				</div>
-			</aside>
-		</div>
+				</Preview>
+			}
+		>
+				<Card title="Fragen" intro={info("faq", "items").help}>
+					{v.items.length === 0 ? <ListEmpty text="Noch keine Fragen." /> : null}
+					<div className="fd-rep">
+						{v.items.map((row, i) => {
+							const name = row.question || `Frage ${i + 1}`;
+							const err = props.errors[`items.${i}.question`] ?? props.errors[`items.${i}.answer`] ?? props.errors[`items.${i}.group`];
+							return (
+								<div key={i} className="fd-rep__row fd-faq">
+									<div className="fd-faq__head">
+										<input className="fd-input" {...invalid(props.errors[`items.${i}.question`])} aria-label={`Frage ${i + 1}`} placeholder="Frage" maxLength={300} value={row.question} onChange={(e) => ops.update(i, { question: e.target.value })} />
+										<input className="fd-input" {...invalid(props.errors[`items.${i}.group`])} aria-label={`Gruppe, ${name}`} placeholder="Gruppe (optional)" maxLength={100} value={row.group} onChange={(e) => ops.update(i, { group: e.target.value })} />
+										<RowTools index={i} count={v.items.length} label={name} onMove={ops.move} onRemove={() => ops.remove(i)} />
+									</div>
+									<textarea className="fd-input" {...invalid(props.errors[`items.${i}.answer`])} aria-label={`Antwort, ${name}`} placeholder="Antwort" rows={3} maxLength={3000} value={row.answer} onChange={(e) => ops.update(i, { answer: e.target.value })} />
+									{err ? <p className="fd-error">{err}</p> : null}
+								</div>
+							);
+						})}
+					</div>
+					<div className="fd-actions">
+						<Button size="sm" icon="plus" disabled={v.items.length >= 100} onClick={() => ops.add({ group: v.items[v.items.length - 1]?.group ?? "", question: "", answer: "" })}>
+							Frage hinzufügen
+						</Button>
+						{unanswered ? <span className="fd-help">{unanswered === 1 ? "Eine Frage hat" : `${unanswered} Fragen haben`} noch keine Antwort.</span> : null}
+					</div>
+				</Card>
+				<Card title="Darstellung und Suchmaschinen">
+					<div className="fd-fields">
+						<Choice label={info("faq", "style").label} value={v.style} options={{ details: "Aufklappbar", dl: "Ausgeschrieben" }} onChange={(x) => props.set({ style: x })} />
+						{v.style === "details" ? <ModuleToggle module="faq" field="open_first" checked={v.open_first} onChange={(x) => props.set({ open_first: x })} /> : null}
+						<ModuleToggle module="faq" field="schema" checked={v.schema} onChange={(x) => props.set({ schema: x })} />
+						{v.schema ? (
+							<TextField
+								id="fd-faq-target"
+								label={info("faq", "schema_page").label}
+								width="m"
+								mono
+								maxLength={300}
+								hint="front, block oder ein Pfad wie /fragen."
+								info={<p>{info("faq", "schema_page").help}</p>}
+								value={v.schema_page}
+								error={props.errors.schema_page}
+								onChange={(x) => props.set({ schema_page: x })}
+							/>
+						) : null}
+					</div>
+				</Card>
+		</MainAside>
 	);
 }
 
@@ -726,31 +761,14 @@ export function BannerPage(props: ModuleProps<"banner">) {
 	const now = useToday(props.timeZone);
 	const snap = React.useMemo(() => buildSnapshot(props.data).content.banner, [props.data]);
 	const length = [...v.text].length;
-	let status: string;
-	if (!v.enabled) status = "Aus. Die Angaben bleiben gespeichert.";
-	else if (!v.text.trim()) status = "Ohne Text erscheint kein Banner.";
-	else if (snap) {
-		const phase = bannerPhase(snap, now.date);
-		const where = snap.auto ? "am Seitenanfang" : "dort, wo der Baustein „Infobanner“ steht";
-		status =
-			phase === "ended"
-				? `Abgelaufen am ${dateLabel(snap.to, "de")}. Auf der Website erscheint nichts mehr.`
-				: phase === "before"
-					? `Erscheint ab ${dateLabel(snap.from, "de")} ${where}.`
-					: `Wird angezeigt ${where}${snap.to ? `, bis einschließlich ${dateLabel(snap.to, "de")}` : ""}.`;
-	} else status = "Bitte prüfe die markierten Angaben.";
-
 	return (
-		<>
-			<div className="fd-card fd-today" role="status">
-				<span className={`fd-dot${v.enabled && snap && bannerPhase(snap, now.date) === "active" ? " fd-dot--open" : ""}`} aria-hidden />
-				<div>
-					<Toggle checked={v.enabled} onChange={(x) => props.set({ enabled: x })} label={info("banner", "enabled").label} help={status} />
-				</div>
-			</div>
-			<Section title="Vorschau">
-				<style>{BANNER_CSS}</style>
-				<div className="fd-pv-site">
+		<MainAside
+			asideLabel="Vorschau"
+			asideWidth="minmax(300px,2fr)"
+			aside={
+				<Card title="So sieht es aus" intro="Die Schrift übernimmt das Banner von deiner Website.">
+					<style>{BANNER_CSS}</style>
+					<div className="fd-pv-site">
 					{snap && v.text.trim() ? (
 						<div className={`undt-banner undt-banner--${snap.type}`} role="region" aria-label="Hinweis (Vorschau)">
 							<div className="undt-banner__inner">
@@ -788,81 +806,43 @@ export function BannerPage(props: ModuleProps<"banner">) {
 						</p>
 					)}
 					<div className="fd-pv-site__page" aria-hidden />
-				</div>
-				<p className="fd-help" style={{ marginTop: 8 }}>
-					Vorschau. Die Schrift übernimmt das Banner von deiner Website.
-				</p>
-			</Section>
-			<Section title="Inhalt">
+					</div>
+				</Card>
+			}
+		>
+			<Card title="Banner">
+				<Toggle checked={v.enabled} onChange={(x) => props.set({ enabled: x })} label={info("banner", "enabled").label} help={bannerState(v, props.data, now.date).text} />
+			</Card>
+			<Card title="Inhalt">
 				<div className="fd-fields">
-					<FRow label={info("banner", "type").label}>
-						<Seg label={info("banner", "type").label} value={v.type} options={BANNER_TYPES} onChange={(x) => props.set({ type: x })} />
-					</FRow>
-					<FRow
+					<Choice label={info("banner", "type").label} value={v.type} options={BANNER_TYPES} onChange={(x) => props.set({ type: x })} />
+					<TextField
+						id="fd-banner-text"
 						label={info("banner", "text").label}
-						htmlFor="fd-banner-text"
+						rows={2}
+						maxLength={500}
+						hint={`${length} / 140 Zeichen${length > 140 ? " · Kurz bleibt besser lesbar, gerade auf dem Handy." : ""}`}
+						value={v.text}
 						error={props.errors.text}
-						help={
-							<span id="fd-banner-count">
-								{length} / 140 Zeichen{length > 140 ? " · Kurz bleibt besser lesbar, gerade auf dem Handy." : ""}
-							</span>
-						}
-					>
-						<textarea id="fd-banner-text" className="fd-input" rows={2} maxLength={500} aria-describedby="fd-banner-count" value={v.text} onChange={(e) => props.set({ text: e.target.value })} />
-					</FRow>
-					<FRow label="Link" optional>
-						<div className="fd-frow__inputs">
-							<div className="fd-frow__input">
-								<label className="fd-frow__sub" htmlFor="fd-banner-lt">
-									{info("banner", "link_text").label}
-								</label>
-								<input id="fd-banner-lt" className="fd-input" maxLength={80} placeholder="Mehr erfahren" value={v.link_text} onChange={(e) => props.set({ link_text: e.target.value })} />
-							</div>
-							<div className="fd-frow__input">
-								<label className="fd-frow__sub" htmlFor="fd-banner-lu">
-									{info("banner", "link_url").label}
-								</label>
-								<input
-									id="fd-banner-lu"
-									className="fd-input"
-									spellCheck={false}
-									maxLength={500}
-									placeholder="/kontakt"
-									aria-invalid={props.errors.link_url ? true : undefined}
-									value={v.link_url}
-									onChange={(e) => props.set({ link_url: e.target.value })}
-								/>
-								{props.errors.link_url ? <p className="fd-error">{props.errors.link_url}</p> : <p className="fd-help">{info("banner", "link_url").help}</p>}
-							</div>
-						</div>
-					</FRow>
-					<FRow label="Zeitraum" optional>
-						<div className="fd-frow__inputs">
-							<div className="fd-frow__input">
-								<label className="fd-frow__sub" htmlFor="fd-banner-from">
-									{info("banner", "date_from").label}
-								</label>
-								<input id="fd-banner-from" type="date" className="fd-input fd-date" value={v.date_from} onChange={(e) => props.set({ date_from: e.target.value })} />
-								{props.errors.date_from ? <p className="fd-error">{props.errors.date_from}</p> : null}
-							</div>
-							<div className="fd-frow__input">
-								<label className="fd-frow__sub" htmlFor="fd-banner-to">
-									{info("banner", "date_to").label}
-								</label>
-								<input id="fd-banner-to" type="date" className="fd-input fd-date" min={v.date_from || undefined} value={v.date_to} onChange={(e) => props.set({ date_to: e.target.value })} />
-								{props.errors.date_to ? <p className="fd-error">{props.errors.date_to}</p> : <p className="fd-help">{info("banner", "date_to").help}</p>}
-							</div>
-						</div>
-					</FRow>
-					<FRow label="Verhalten">
-						<div className="fd-stack">
-							<Toggle checked={v.dismissible} onChange={(x) => props.set({ dismissible: x })} label={info("banner", "dismissible").label} help={info("banner", "dismissible").help} />
-							<Toggle checked={v.auto_output} onChange={(x) => props.set({ auto_output: x })} label={info("banner", "auto_output").label} help={info("banner", "auto_output").help} />
-						</div>
-					</FRow>
+						onChange={(x) => props.set({ text: x })}
+					/>
+					<div className="fd-pair">
+						<TextField id="fd-banner-lt" label={info("banner", "link_text").label} optional width="s" maxLength={80} placeholder="Mehr erfahren" value={v.link_text} error={props.errors.link_text} onChange={(x) => props.set({ link_text: x })} />
+						<TextField id="fd-banner-lu" label={info("banner", "link_url").label} optional width="m" mono maxLength={500} placeholder="/kontakt" hint={info("banner", "link_url").help} value={v.link_url} error={props.errors.link_url} onChange={(x) => props.set({ link_url: x })} />
+					</div>
+					<div className="fd-pair">
+						<TextField id="fd-banner-from" type="date" label={info("banner", "date_from").label} optional width="s" maxLength={10} value={v.date_from} error={props.errors.date_from} onChange={(x) => props.set({ date_from: x })} />
+						<TextField id="fd-banner-to" type="date" label={info("banner", "date_to").label} optional width="s" maxLength={10} min={v.date_from || undefined} hint="Leer: bis du es ausschaltest." value={v.date_to} error={props.errors.date_to} onChange={(x) => props.set({ date_to: x })} />
+					</div>
 				</div>
-			</Section>
-		</>
+			</Card>
+			<Card title="Verhalten">
+				<div className="fd-fields">
+					<ModuleToggle module="banner" field="dismissible" checked={v.dismissible} onChange={(x) => props.set({ dismissible: x })} />
+					<ModuleToggle module="banner" field="auto_output" checked={v.auto_output} onChange={(x) => props.set({ auto_output: x })} />
+				</div>
+			</Card>
+		</MainAside>
 	);
 }
 
@@ -875,9 +855,9 @@ function TypeSuggestion(props: { title: string; current: string; onApply: (type:
 	const type = schemaTypeFor(props.title);
 	if (!type || type === props.current || !Object.hasOwn(SCHEMA_TYPES, type)) return null;
 	return (
-		<button type="button" className="fd-suggest" onClick={() => props.onApply(type)}>
+		<Button size="sm" className="fd-start" onClick={() => props.onApply(type)}>
 			Vorschlag aus dem Beruf: {SCHEMA_TYPES[type]}
-		</button>
+		</Button>
 	);
 }
 
@@ -887,77 +867,73 @@ export function SeoPage(props: ModuleProps<"seo">) {
 	const on = v.output_mode !== "never";
 	const active = props.data.settings.modules;
 	return (
-		<div className="fd-mgrid">
-			<Section title="Strukturierte Daten" intro="Google liest Name, Anschrift, Kontakt, Öffnungszeiten und Profile aus einem JSON-LD-Block im Seitenkopf.">
+		<MainAside
+			asideLabel="Ausgabe"
+			asideWidth="minmax(300px,2fr)"
+			aside={
+				<Card title="Ausgabe" intro="So steht es im Seitenkopf jeder Seite, auch mit ungespeicherten Angaben.">
+					{org ? (
+						<pre className="fd-json" tabIndex={0} aria-label="Strukturierte Daten">
+							{JSON.stringify({ "@context": "https://schema.org", ...org }, null, 2)}
+						</pre>
+					) : (
+						<p className="fd-help">Keine Ausgabe.</p>
+					)}
+				</Card>
+			}
+		>
+			<Card title="Strukturierte Daten" intro="Google liest Name, Anschrift, Zeiten und Profile aus dem Seitenkopf (JSON-LD).">
 				<div className="fd-fields">
-					<FRow label={info("seo", "output_mode").label}>
-						<Seg label={info("seo", "output_mode").label} value={on ? "always" : "never"} options={{ always: "Ausgeben", never: "Nicht ausgeben" }} onChange={(x) => props.set({ output_mode: x })} />
-					</FRow>
+					<Choice label={info("seo", "output_mode").label} value={on ? "always" : "never"} options={{ always: "Ausgeben", never: "Nicht ausgeben" }} onChange={(x) => props.set({ output_mode: x })} />
 					{on ? (
 						<>
-							<FRow label={info("seo", "schema_type").label} htmlFor="fd-seo-type" help={info("seo", "schema_type").help} error={props.errors.schema_type}>
-								<Select id="fd-seo-type" value={v.schema_type} options={SCHEMA_OPTIONS} onChange={(x) => props.set({ schema_type: x })} />
-								<TypeSuggestion title={props.data.company.job_title ?? ""} current={v.schema_type} onApply={(x) => props.set({ schema_type: x })} />
-							</FRow>
-							<FRow label={info("seo", "price_range").label} htmlFor="fd-seo-price" optional help={info("seo", "price_range").help} error={props.errors.price_range}>
-								<input id="fd-seo-price" className="fd-input" style={{ maxWidth: 140 }} maxLength={20} value={v.price_range} onChange={(e) => props.set({ price_range: e.target.value })} />
-							</FRow>
-							<FRow label={info("seo", "area_served").label} htmlFor="fd-seo-area" optional help={info("seo", "area_served").help} error={props.errors.area_served}>
-								<input id="fd-seo-area" className="fd-input" maxLength={200} value={v.area_served} onChange={(e) => props.set({ area_served: e.target.value })} />
-							</FRow>
-							<FRow label="Koordinaten" optional help="Mit Komma oder Punkt, etwa 47.9312. In Google Maps per Rechtsklick auf den Ort.">
-								<div className="fd-frow__inputs">
-									{(["geo_lat", "geo_lng"] as const).map((k) => (
-										<div key={k} className="fd-frow__input">
-											<label className="fd-frow__sub" htmlFor={`fd-seo-${k}`}>
-												{info("seo", k).label}
-											</label>
-											<input
-												id={`fd-seo-${k}`}
-												className="fd-input fd-mono"
-												inputMode="decimal"
-												maxLength={14}
-												aria-invalid={props.errors[k] ? true : undefined}
-												value={v[k]}
-												onChange={(e) => props.set({ [k]: e.target.value } as Partial<Modules["seo"]>)}
-											/>
-											{props.errors[k] ? <p className="fd-error">{props.errors[k]}</p> : null}
-										</div>
-									))}
-								</div>
-							</FRow>
-							<FRow label="Mit ausgeben">
-								<div className="fd-stack">
-									<Toggle
-										checked={v.with_hours}
-										onChange={(x) => props.set({ with_hours: x })}
-										label={info("seo", "with_hours").label}
-										help={active.hours ? undefined : "Der Bereich Öffnungszeiten ist unter Einstellungen abgeschaltet."}
-									/>
-									<Toggle
-										checked={v.with_social}
-										onChange={(x) => props.set({ with_social: x })}
-										label={info("seo", "with_social").label}
-										help={active.social ? "Als sameAs, damit Google die Profile der Firma zuordnet." : "Der Bereich Social Media ist unter Einstellungen abgeschaltet."}
-									/>
-								</div>
-							</FRow>
+							<Field
+								id="fd-seo-type"
+								label={info("seo", "schema_type").label}
+								info={<p>{info("seo", "schema_type").help}</p>}
+								error={props.errors.schema_type}
+								width="m"
+								after={<TypeSuggestion title={props.data.company.job_title ?? ""} current={v.schema_type} onApply={(x) => props.set({ schema_type: x })} />}
+							>
+								{(describedBy) => <Select id="fd-seo-type" describedBy={describedBy} value={v.schema_type} options={SCHEMA_OPTIONS} onChange={(x) => props.set({ schema_type: x })} />}
+							</Field>
+							<TextField id="fd-seo-price" label={info("seo", "price_range").label} optional width="xs" maxLength={20} hint={info("seo", "price_range").help} value={v.price_range} error={props.errors.price_range} onChange={(x) => props.set({ price_range: x })} />
+							<TextField id="fd-seo-area" label={info("seo", "area_served").label} optional maxLength={200} hint={info("seo", "area_served").help} value={v.area_served} error={props.errors.area_served} onChange={(x) => props.set({ area_served: x })} />
+							<div className="fd-pair">
+								<TextField
+									id="fd-seo-geo_lat"
+									label={info("seo", "geo_lat").label}
+									optional
+									width="s"
+									mono
+									inputMode="decimal"
+									maxLength={14}
+									hint="Etwa 47.9312."
+									info={<p>Mit Komma oder Punkt. In Google Maps per Rechtsklick auf den Ort.</p>}
+									value={v.geo_lat}
+									error={props.errors.geo_lat}
+									onChange={(x) => props.set({ geo_lat: x })}
+								/>
+								<TextField id="fd-seo-geo_lng" label={info("seo", "geo_lng").label} optional width="s" mono inputMode="decimal" maxLength={14} hint="Etwa 12.6432." value={v.geo_lng} error={props.errors.geo_lng} onChange={(x) => props.set({ geo_lng: x })} />
+							</div>
+							<Toggle checked={v.with_hours} onChange={(x) => props.set({ with_hours: x })} label={info("seo", "with_hours").label} help={active.hours ? undefined : "Der Bereich Öffnungszeiten ist unter Einstellungen abgeschaltet."} />
+							<Toggle
+								checked={v.with_social}
+								onChange={(x) => props.set({ with_social: x })}
+								label={info("seo", "with_social").label}
+								help={active.social ? "Als sameAs, damit Google die Profile der Firma zuordnet." : "Der Bereich Social Media ist unter Einstellungen abgeschaltet."}
+							/>
 						</>
 					) : null}
 				</div>
-			</Section>
-			<aside className="fd-card fd-side">
-				<h3>Ausgabe</h3>
-				<p className="fd-help" style={{ margin: "4px 0 10px" }}>
-					So steht es im Seitenkopf jeder Seite (mit gespeicherten und ungespeicherten Angaben).
-				</p>
-				{org ? <pre className="fd-json">{JSON.stringify({ "@context": "https://schema.org", ...org }, null, 2)}</pre> : <p className="fd-help">Keine Ausgabe.</p>}
-			</aside>
-		</div>
+			</Card>
+		</MainAside>
 	);
 }
 
 // ------------------------------------------------------------------ Einstellungen
+
+const moduleIcon = (k: ModuleKey) => PAGES.find((p) => p.module === k)!.icon;
 
 export function SettingsPage(props: {
 	value: Record<ModuleKey, boolean>;
@@ -966,49 +942,52 @@ export function SettingsPage(props: {
 	setRoles: (roles: EditorRole[]) => void;
 }) {
 	const toggleRole = (r: EditorRole, on: boolean) => props.setRoles(EDITOR_ROLE_KEYS.filter((k) => (k === r ? on : props.roles.includes(k))));
+	const count = MODULE_KEYS.filter((k) => props.value[k]).length;
 	return (
 		<>
-		<Section title="Bereiche" intro="Abgeschaltete Bereiche verschwinden aus dem Menü und von der Website. Die Angaben bleiben erhalten und sind beim Einschalten wieder da.">
-			<div className="fd-stack">
-				{MODULE_KEYS.map((k) => (
-					<div key={k} className="fd-toggle--boxed">
-						<Toggle
-							checked={props.value[k]}
-							onChange={(x) => props.set(k, x)}
-							label={MODULES[k].label}
-							help={
-								<>
-									{MODULES[k].desc}
-									{MODULES[k].editor ? " · auch für freigegebene Rollen" : " · nur Administratoren"}
-								</>
-							}
+			<Card flush className="fd-flush" title="Bereiche" intro="Abgeschaltet verschwinden sie aus dem Menü und von der Website. Die Angaben bleiben." actions={<span className="fd-sum">{`${count} von ${MODULE_KEYS.length} eingeschaltet`}</span>}>
+				<ul className="eda-rows">
+					{MODULE_KEYS.map((k) => (
+						<ListRow
+							key={k}
+							icon={moduleIcon(k)}
+							title={MODULES[k].label}
+							sub={`${MODULES[k].desc}${MODULES[k].editor ? "" : " · nur Administratoren"}`}
+							badges={<Switch checked={props.value[k]} onChange={(x) => props.set(k, x)} label={MODULES[k].label} />}
 						/>
-					</div>
-				))}
-			</div>
-		</Section>
-		<Section title="Wer darf die Angaben pflegen?" intro="Etwa deine Kundin oder ein Mitarbeiter, ohne Zugriff auf die Technik.">
-			<div className="fd-stack">
-				<div className="fd-toggle--boxed">
-					<Toggle checked disabled onChange={() => undefined} label="Administratoren" help="Immer, mit allen Rechten" />
-				</div>
-				{EDITOR_ROLE_KEYS.map((r) => (
-					<div key={r} className="fd-toggle--boxed">
-						<Toggle
-							checked={props.roles.includes(r)}
-							onChange={(on) => toggleRole(r, on)}
-							label={EDITOR_ROLES[r].label}
-							help={r === "author" ? "Autoren veröffentlichen sonst nur eigene Beiträge." : undefined}
+					))}
+				</ul>
+			</Card>
+			<Card
+				flush
+				className="fd-flush"
+				title="Wer darf die Angaben pflegen?"
+				intro="Etwa deine Kundin oder ein Mitarbeiter, ohne Zugriff auf die Technik."
+				infoLabel="Mehr zu den Rollen"
+				info={
+					<>
+						<p>
+							Diese Rollen sehen nur Übersicht, Firma (Kontaktangaben), Öffnungszeiten, Social Media und Infobanner, dazu Preise und FAQ, wenn sie eingeschaltet sind.
+						</p>
+						<p>Kopier-Buttons, Rechtsform, Einbinden, Suchmaschinen, Sichern und Einstellungen bleiben Administratoren vorbehalten.</p>
+						<p>Mitarbeitende und Abonnenten stehen nicht zur Wahl, weil Gespeichertes sofort auf der Website erscheint.</p>
+					</>
+				}
+				actions={<span className="fd-sum">{["Administratoren", ...EDITOR_ROLE_KEYS.filter((r) => props.roles.includes(r)).map((r) => EDITOR_ROLES[r].label)].join(", ")}</span>}
+			>
+				<ul className="eda-rows">
+					<ListRow icon="users" title="Administratoren" sub="Immer, mit allen Rechten" badges={<Switch checked disabled onChange={() => undefined} label="Administratoren" />} />
+					{EDITOR_ROLE_KEYS.map((r) => (
+						<ListRow
+							key={r}
+							icon="users"
+							title={EDITOR_ROLES[r].label}
+							sub={r === "author" ? "Veröffentlichen sonst nur eigene Beiträge" : undefined}
+							badges={<Switch checked={props.roles.includes(r)} onChange={(on) => toggleRole(r, on)} label={EDITOR_ROLES[r].label} />}
 						/>
-					</div>
-				))}
-			</div>
-			<p className="fd-help">
-				Diese Rollen sehen nur Übersicht, Firma (Kontaktangaben), Öffnungszeiten, Social Media und Infobanner, dazu Preise und FAQ, wenn sie
-				eingeschaltet sind. Kopierknöpfe, Rechtsform, Einbinden, Suchmaschinen, Sichern und Einstellungen bleiben Administratoren vorbehalten.
-				Mitarbeitende und Abonnenten stehen nicht zur Wahl, weil Gespeichertes sofort auf der Website erscheint.
-			</p>
-		</Section>
+					))}
+				</ul>
+			</Card>
 		</>
 	);
 }

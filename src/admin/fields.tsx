@@ -1,12 +1,9 @@
 /**
- * Kleine, abhängigkeitsfreie Eingabe-Bausteine (aus dem Design-System-Plugin übernommen, Präfix fd-).
+ * Eingaben der Firmendaten, die es in den gemeinsamen Bausteinen (src/admin/ui) noch nicht gibt.
  */
 import * as React from "react";
 import type { FieldWidth } from "./field-view";
-import { InfoButton } from "./ui";
-
-let uid = 0;
-export const useId = () => React.useMemo(() => `fd-${++uid}`, []);
+import { Card, InfoButton } from "./ui";
 
 export function Select<T extends string>(props: {
 	id?: string;
@@ -90,6 +87,11 @@ export function Field(props: {
 	);
 }
 
+/** Nur der Schalter, etwa am Ende einer Listenzeile; `label` steht dort schon sichtbar daneben. */
+export function Switch(props: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+	return <input type="checkbox" role="switch" className="fd-switch" aria-label={props.label} checked={props.checked} disabled={props.disabled} onChange={(e) => props.onChange(e.target.checked)} />;
+}
+
 /** Schalter mit Titel, kurzer Erklärung und wahlweise mehr hinter dem Info-Button. */
 export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: React.ReactNode; info?: React.ReactNode; disabled?: boolean; id?: string }) {
 	const auto = React.useId();
@@ -123,41 +125,11 @@ export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void
 	);
 }
 
-export function Section(props: { title: string; intro?: React.ReactNode; children: React.ReactNode; actions?: React.ReactNode; id?: string }) {
+/** Vorschau in der Seitenspalte: so erscheint der Bereich auf der Website */
+export function Preview(props: { children: React.ReactNode; note?: string; className?: string }) {
 	return (
-		<section className="fd-card" id={props.id}>
-			<header className="fd-card__head">
-				<div>
-					<h3>{props.title}</h3>
-					{props.intro ? <p className="fd-intro">{props.intro}</p> : null}
-				</div>
-				{props.actions ? <div className="fd-actions">{props.actions}</div> : null}
-			</header>
-			{props.children}
-		</section>
-	);
-}
-
-/** Kopiert Text in die Zwischenablage und zeigt kurz „Kopiert“. */
-export function CopyTag(props: { text: string; label: string }) {
-	const [done, setDone] = React.useState(false);
-	return (
-		<button
-			type="button"
-			className="fd-tag"
-			title={`${props.label} kopieren`}
-			aria-label={`Platzhalter kopieren: ${props.label}`}
-			onClick={async () => {
-				try {
-					await navigator.clipboard.writeText(props.text);
-					setDone(true);
-					window.setTimeout(() => setDone(false), 1400);
-				} catch {
-					/* Zwischenablage nicht verfügbar */
-				}
-			}}
-		>
-			{done ? "Kopiert" : props.text}
-		</button>
+		<Card title="So sieht es aus" intro={props.note}>
+			<div className={`fd-preview${props.className ? ` ${props.className}` : ""}`}>{props.children}</div>
+		</Card>
 	);
 }

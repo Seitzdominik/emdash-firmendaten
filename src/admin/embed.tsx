@@ -1,10 +1,10 @@
-/** Seite „Einbinden“ (ohne die Rechtsseiten, siehe legal.tsx): Bausteine, Vorschau, Platzhalter, Code für Vorlagen. */
+/** Seite „Einbinden“ (ohne die Rechtsseiten, siehe legal.tsx): Bausteine, Vorschau des Impressums, Platzhalter, Code für Vorlagen. */
 import * as React from "react";
 import { BLOCKS } from "../blocks";
-import { FIELDS, type FieldDef } from "../engine/register";
+import { COMPANY_TABS, FIELDS, tabOf, type FieldDef } from "../engine/register";
 import type { FirmendatenData } from "../engine/schema";
 import { buildSnapshot, type Block, type Line } from "../engine/snapshot";
-import { CopyTag, Section } from "./fields";
+import { Card, CopyButton, ListEmpty, ListGroup, ListGroupStack, ListRow, ListToolbar } from "./ui";
 
 function PreviewLine({ line }: { line: Line }) {
 	return (
@@ -78,59 +78,96 @@ function BlocksPreview({ blocks }: { blocks: Block[] }) {
 	);
 }
 
+/** Vorschau in der Seitenspalte: der Baustein „Impressum“ mit den aktuellen Angaben */
+export function ImprintPreview(props: { data: FirmendatenData }) {
+	const { imprint } = React.useMemo(() => buildSnapshot(props.data), [props.data]);
+	return (
+		<Card title="So sieht das Impressum aus" intro="Baustein „Impressum“, auch mit ungespeicherten Angaben.">
+			{imprint.length ? <BlocksPreview blocks={imprint} /> : <p className="fd-help">Noch keine Angaben.</p>}
+		</Card>
+	);
+}
+
+const LABELS = FIELDS as Record<string, FieldDef>;
+const EXTRA: Record<string, string> = { address: "Anschrift in einer Zeile", legal_form: "Rechtsform" };
+
+interface Placeholder {
+	key: string;
+	label: string;
+	value: string;
+}
+
+/** Platzhalter mit Bedeutung, gruppiert wie die Tabs der Seite „Firma“; `query` sucht in Name, Bedeutung und Wert. */
+export function placeholderGroups(values: Record<string, string>, query: string): Array<{ title: string; items: Placeholder[] }> {
+	const q = query.trim().toLowerCase();
+	const groups = new Map<string, Placeholder[]>(Object.values(COMPANY_TABS).map((t) => [t.label, []]));
+	for (const [key, value] of Object.entries(values)) {
+		const base = !LABELS[key] && key.endsWith("_link") ? key.slice(0, -5) : key;
+		const label = LABELS[key]?.label ?? EXTRA[key] ?? (LABELS[base] ? `${LABELS[base].label} (Link)` : key);
+		if (q && !`${key} ${label} ${value}`.toLowerCase().includes(q)) continue;
+		const def = LABELS[base];
+		groups.get(COMPANY_TABS[def ? tabOf(def.section) : "address"].label)!.push({ key, label, value });
+	}
+	return [...groups].filter(([, items]) => items.length).map(([title, items]) => ({ title, items }));
+}
+
 export function EmbedPage(props: { data: FirmendatenData }) {
 	const snap = React.useMemo(() => buildSnapshot(props.data), [props.data]);
-	const [filter, setFilter] = React.useState("");
-	const labels = FIELDS as Record<string, FieldDef>;
-	const extra: Record<string, string> = { address: "Anschrift in einer Zeile", legal_form: "Rechtsform" };
-	const rowsList = Object.entries(snap.values)
-		.map(([k, v]) => ({ key: k, label: labels[k]?.label ?? extra[k] ?? (k.endsWith("_link") ? `${labels[k.slice(0, -5)]?.label ?? k} (Link)` : k), value: v }))
-		.filter((r) => !filter || `${r.key} ${r.label} ${r.value}`.toLowerCase().includes(filter.toLowerCase()));
+	const [query, setQuery] = React.useState("");
+	const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());
+	const groups = placeholderGroups(snap.values, query);
+	const toggle = (title: string) =>
+		setOpen((o) => {
+			const n = new Set(o);
+			if (!n.delete(title)) n.add(title);
+			return n;
+		});
 	return (
 		<>
-			<Section title="Bausteine im Editor" intro="Im Seiteneditor „/“ tippen und den Namen eingeben. Die Bausteine übernehmen die Angaben automatisch und bleiben aktuell.">
-				<div className="fd-blocks">
+			<Card flush className="fd-flush" title="Bausteine im Editor" intro="Im Seiteneditor „/“ tippen und den Namen eingeben. Die Angaben bleiben von selbst aktuell.">
+				<ul className="eda-rows">
 					{BLOCKS.map((b) => (
-						<div key={b.type} className="fd-blockcard">
-							<strong>/{b.label}</strong>
-							<p>{b.description}</p>
-						</div>
+						<ListRow key={b.type} title={`/${b.label}`} sub={b.description} badges={<CopyButton text={b.label} label={`Namen „${b.label}“ kopieren`} />} />
 					))}
-				</div>
-			</Section>
-			<Section title="Vorschau: Impressum" intro="So erscheint der Baustein „Impressum“ mit den aktuellen Angaben (auch ungespeicherte).">
-				{snap.imprint.length ? <BlocksPreview blocks={snap.imprint} /> : <p className="fd-help">Noch keine Angaben.</p>}
-			</Section>
-			<Section
+				</ul>
+			</Card>
+			<Card
 				title="Platzhalter"
-				intro="In Seitentexten, Überschriften und SEO-Feldern. Bedingung am Absatzanfang: [wenn:fax] nur, wenn ein Telefax eingetragen ist."
-				actions={<input className="fd-input" style={{ width: 200 }} placeholder="Suchen …" aria-label="Platzhalter suchen" value={filter} onChange={(e) => setFilter(e.target.value)} />}
+				intro="Für Seitentexte, Überschriften und SEO-Felder."
+				info={
+					<>
+						<p>Der Platzhalter wird auf der Website durch die Angabe ersetzt.</p>
+						<p>
+							Bedingung am Absatzanfang: <code>[wenn:fax]</code> zeigt den Absatz nur, wenn ein Telefax eingetragen ist.
+						</p>
+					</>
+				}
 			>
-				<table className="fd-table">
-					<thead>
-						<tr>
-							<th>Platzhalter</th>
-							<th>Angabe</th>
-							<th>Aktueller Wert</th>
-						</tr>
-					</thead>
-					<tbody>
-						{rowsList.map((r) => (
-							<tr key={r.key}>
-								<td>
-									<CopyTag text={`{undt.${r.key}}`} label={r.label} />
-								</td>
-								<td>{r.label}</td>
-								<td>{r.value || "—"}</td>
-							</tr>
+				<ListToolbar search={{ value: query, onChange: setQuery, label: "Platzhalter suchen", placeholder: "Platzhalter suchen" }} />
+				{groups.length ? (
+					<ListGroupStack label="Platzhalter">
+						{groups.map((g) => (
+							<ListGroup key={g.title} variant="card" title={g.title} summary={`${g.items.length} Platzhalter`} open={!!query.trim() || open.has(g.title)} onToggle={query.trim() ? undefined : () => toggle(g.title)}>
+								{g.items.map((r) => (
+									<ListRow
+										key={r.key}
+										eyebrow={r.label}
+										title={<code className="fd-mono">{`{undt.${r.key}}`}</code>}
+										sub={r.value || "Noch leer"}
+										badges={<CopyButton text={`{undt.${r.key}}`} label={`Platzhalter „${r.label}“ kopieren`} />}
+									/>
+								))}
+							</ListGroup>
 						))}
-					</tbody>
-				</table>
-			</Section>
-			<Section title="Für Entwickler" intro="Astro-Komponenten und Abfrage-API für Vorlagen.">
+					</ListGroupStack>
+				) : (
+					<ListEmpty text="Kein Platzhalter passt zur Suche." action={{ label: "Suche zurücksetzen", onClick: () => setQuery("") }} />
+				)}
+			</Card>
+			<Card title="Für Entwickler" intro="Astro-Komponenten und Abfragen für Vorlagen.">
 				<details className="fd-details">
 					<summary>Code anzeigen</summary>
-					<pre className="fd-vars" style={{ whiteSpace: "pre-wrap" }}>{`import { getFirmendaten, Impressum, FirmendatenFooter, Oeffnungszeiten, JetztGeoeffnet, Preise, FAQ, SocialMedia } from "../plugins/firmendaten/astro"; // später: "emdash-firmendaten/astro"
+					<pre className="fd-json">{`import { getFirmendaten, Impressum, FirmendatenFooter, Oeffnungszeiten, JetztGeoeffnet, Preise, FAQ, SocialMedia } from "emdash-firmendaten/astro";
 
 const fd = await getFirmendaten(Astro);
 fd.get("phone")                 // Wert, leer wenn nicht vorhanden
@@ -147,7 +184,7 @@ fd.isOpen()  fd.today()?.text   // beim Rendern; im Cache besser <JetztGeoeffnet
 <JetztGeoeffnet open_text="Wir sind da" />
 <Preise group="Massagen" />  <FAQ style="dl" />  <SocialMedia layout="row" />`}</pre>
 				</details>
-			</Section>
+			</Card>
 		</>
 	);
 }
