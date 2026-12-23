@@ -104,8 +104,22 @@ export interface TabState {
 	count: number;
 }
 
+/**
+ * Pflichtangaben, die gerade gelten, und welche davon fehlen. Einzige Quelle für jede Zahl dazu (Prüfung, Übersicht,
+ * Kopfzeile, Menü, Tabs, Einrichtung).
+ *
+ * `phone` steht für den zweiten Kommunikationsweg neben der E-Mail-Adresse (§ 5 Abs. 1 Nr. 2 DDG): Telefon oder
+ * ersatzweise ein Kontaktformular.
+ */
+export function requiredFields(s: Store): { all: FieldKey[]; missing: FieldKey[] } {
+	const all = FIELD_KEYS.filter((k) => s.applies(k) && (k === "phone" || field(k)?.required));
+	return { all, missing: all.filter((k) => !s.has(k) && !(k === "phone" && s.has("contact_form_url"))) };
+}
+
 export interface CompanyState {
 	applies: Record<FieldKey, boolean>;
+	/** Anzahl der Pflichtangaben, die gerade gelten */
+	required: number;
 	missing: FieldKey[];
 	tabs: Record<CompanyTab, TabState>;
 	title: string;
@@ -116,7 +130,7 @@ export interface CompanyState {
 export function companyState(data: FirmendatenData): CompanyState {
 	const s = createStore(data);
 	const applied = {} as Record<FieldKey, boolean>;
-	const missing: FieldKey[] = [];
+	const required = requiredFields(s);
 	const tabs = {} as Record<CompanyTab, TabState>;
 
 	for (const tab of Object.keys(COMPANY_TABS) as CompanyTab[]) tabs[tab] = { visible: false, label: COMPANY_TABS[tab].label, count: 0 };
@@ -130,15 +144,12 @@ export function companyState(data: FirmendatenData): CompanyState {
 		const tab = tabOf(def.section);
 		tabs[tab].visible = true;
 		if (tab === "tax" && def.section !== "tax") registerish.add(tab);
-		if ("required" in def && def.required && !s.has(key)) {
-			missing.push(key);
-			tabs[tab].count++;
-		}
 	}
+	for (const key of required.missing) tabs[tabOf(FIELDS[key].section)].count++;
 	// Mit Register oder Vertretung heißt die Karte „Register & Steuer“.
 	if (registerish.has("tax")) tabs.tax.label = "Register & Steuer";
 
-	return { applies: applied, missing, tabs, title: s.form.label, summary: summary(s.profile) };
+	return { applies: applied, required: required.all.length, missing: required.missing, tabs, title: s.form.label, summary: summary(s.profile) };
 }
 
 export function summary(profile: Profile): string {

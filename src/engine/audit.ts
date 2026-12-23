@@ -3,9 +3,9 @@
  * jeweils mit Rechtsgrundlage. Der Inhalts-Scan der Rechtsseiten (OS-Plattform, § 5 TMG …) steht in
  * legal.ts und läuft in der Route legal/status, weil er die Seiteninhalte lesen muss.
  */
-import { FIELD_KEYS, FIELDS, tabOf, type CompanyTab, type FieldKey } from "./register";
+import { FIELDS, tabOf, type CompanyTab, type FieldDef, type FieldKey } from "./register";
 import type { FirmendatenData } from "./schema";
-import { createStore } from "./store";
+import { createStore, requiredFields } from "./store";
 
 export interface AuditIssue {
 	level: "error" | "warning" | "notice";
@@ -24,27 +24,19 @@ export function audit(data: FirmendatenData): AuditIssue[] {
 	const issues: AuditIssue[] = [];
 	const issue = (i: Omit<AuditIssue, "tab">) => issues.push({ ...i, tab: tabOf(FIELDS[i.field].section) });
 
-	for (const key of FIELD_KEYS) {
-		const def = FIELDS[key];
-		if (!("required" in def && def.required) || !s.applies(key) || s.has(key)) continue;
-		issue({
-			level: "error",
-			title: `${def.label} fehlt`,
-			detail: "help" in def ? def.help : "",
-			basis: "basis" in def ? def.basis : "",
-			field: key,
-			kind: "missing",
-		});
-	}
-
-	if (s.has("email") && !s.has("phone") && !s.has("contact_form_url")) {
-		issue({
-			level: "error",
-			title: "Zweiter Kommunikationsweg fehlt",
-			detail: "Neben der E-Mail-Adresse ist ein weiterer, unmittelbarer Kommunikationsweg erforderlich. Üblicherweise eine Telefonnummer, ersatzweise ein Kontaktformular mit zugesagter Antwort binnen 60 Minuten.",
-			basis: "§ 5 Abs. 1 Nr. 2 DDG, EuGH C-649/17",
-			field: "phone",
-		});
+	for (const key of requiredFields(s).missing) {
+		if (key === "phone") {
+			issue({
+				level: "error",
+				title: "Zweiter Kommunikationsweg fehlt",
+				detail: "Neben der E-Mail-Adresse ist ein weiterer, unmittelbarer Kommunikationsweg erforderlich. Üblicherweise eine Telefonnummer, ersatzweise ein Kontaktformular mit zugesagter Antwort binnen 60 Minuten.",
+				basis: "§ 5 Abs. 1 Nr. 2 DDG, EuGH C-649/17",
+				field: "phone",
+			});
+			continue;
+		}
+		const def: FieldDef = FIELDS[key];
+		issue({ level: "error", title: `${def.label} fehlt`, detail: def.help ?? "", basis: def.basis ?? "", field: key, kind: "missing" });
 	}
 
 	if (s.profile.legal_form === "ug" && s.has("company_name") && !/haftungsbeschr/i.test(s.get("company_name"))) {

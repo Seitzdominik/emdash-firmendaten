@@ -56,8 +56,6 @@ export function OverviewPage(props: {
 	manage: boolean;
 	data: FirmendatenData;
 	pages: PageDef[];
-	/** Pflichtangaben, die bei dieser Rechtsform gelten */
-	required: number;
 	onPage: (id: PageId) => void;
 	todo: TodoItem[];
 	onTodo: (item: TodoItem) => void;
@@ -67,6 +65,7 @@ export function OverviewPage(props: {
 	onSkip: () => void;
 }) {
 	const counts = auditCounts(props.issues);
+	const { missing, required } = props.state;
 	const [all, setAll] = React.useState(false);
 	const rows = sortByTone(props.todo.map((i) => todoRow(i, props.onTodo)));
 	const modules = props.pages.filter((p) => p.module);
@@ -88,7 +87,7 @@ export function OverviewPage(props: {
 					</p>
 					<ActionList
 						label="Zu erledigen"
-						progress={props.required ? { done: props.required - props.state.missing.length, total: props.required, label: "Pflichtangaben" } : undefined}
+						progress={required ? { done: required - missing.length, total: required, label: "Pflichtangaben" } : undefined}
 						items={all ? rows : rows.slice(0, SHOWN)}
 						empty="Alles erledigt. Impressum und Datenschutz-Bausteine sind vollständig."
 					/>
@@ -103,7 +102,7 @@ export function OverviewPage(props: {
 			{props.steps ? <Onboarding steps={props.steps} onStep={props.onStep} onSkip={props.onSkip} /> : null}
 			<StatGrid
 				stats={[
-					{ label: "Pflichtangaben fehlen", value: counts.error, tone: counts.error ? "error" : undefined },
+					{ label: "Pflichtangaben fehlen", value: missing.length, tone: missing.length ? "error" : undefined },
 					{ label: "Wichtige Hinweise", value: counts.warning, tone: counts.warning ? "warn" : undefined },
 					{ label: "Weitere Hinweise", value: counts.notice },
 				]}

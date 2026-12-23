@@ -12,7 +12,7 @@ import * as React from "react";
 import { audit } from "../engine/audit";
 import { parseDeepLink } from "../engine/deeplink";
 import type { EditorRole, ModuleKey, Modules } from "../engine/modules";
-import { COMPANY_TABS, FIELD_KEYS, FIELDS, tabOf, type CompanyTab, type FieldDef, type FieldKey, type Profile, type SectionKey } from "../engine/register";
+import { COMPANY_TABS, FIELDS, tabOf, type CompanyTab, type FieldKey, type Profile, type SectionKey } from "../engine/register";
 import { validateData, type FirmendatenData, type ValidationIssue } from "../engine/schema";
 import { companyState, createStore, suggestions } from "../engine/store";
 import { onboardingSteps, todoItems } from "../engine/todo";
@@ -318,7 +318,7 @@ function FirmendatenPage() {
 				setSaved({ data: data.data, revision: data.revision });
 				setDraft(data.data);
 				void checkLegal();
-				const missing = audit(data.data).filter((i) => i.level === "error").length;
+				const missing = companyState(data.data).missing.length;
 				setMessage(
 					missing
 						? { kind: "warn", text: `Gespeichert, die Website zeigt die neuen Angaben. Es fehlen noch ${missing} Pflichtangabe${missing === 1 ? "" : "n"}.` }
@@ -450,7 +450,6 @@ function FirmendatenPage() {
 							manage={rights.manage}
 							data={effective}
 							pages={visible}
-							required={FIELD_KEYS.filter((k) => state.applies[k] && (FIELDS[k] as FieldDef).required).length}
 							onPage={(id) => go(id)}
 							todo={todo}
 							onTodo={(item) => go("firma", { tab: item.tab, jump: { kind: "field", field: item.field } })}

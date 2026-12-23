@@ -3,12 +3,15 @@
 ## 0.4.0 (2026-12-23)
 
 Neue Oberfläche im Admin, im gleichen Rahmen wie Mail und Shop. Daten, Rechte, Ausgabe auf der Website,
-Platzhalter und Schnittstellen sind unverändert.
+Platzhalter und Schnittstellen sind unverändert; nur die Prüfung zählt den zweiten Kommunikationsweg jetzt mit.
 
 - **Rahmen:** Navigation links, Speichern und Verwerfen oben in der Kopfzeile, ein Entwurf über alle Seiten.
   Bausteine aus `emdash-smtp` (3eb6e58) kopiert.
 - **Übersicht:** fehlende Pflichtangaben als Liste mit Rechtsgrundlage, Stand der Bereiche, Einrichtung in vier
   Schritten wie bisher.
+- **Pflichtangaben:** Kopfzeile, Menü, Tabs, Übersicht und Prüfung zählen aus einer Quelle. Der zweite
+  Kommunikationsweg (Telefon oder Kontaktformular, § 5 Abs. 1 Nr. 2 DDG) zählt überall mit, auch solange die
+  E-Mail-Adresse noch fehlt.
 - **Firma:** Abschnitte als Cards mit Zusammenfassung, offen bei Lücken und Fehlern. Beschriftung über dem Feld,
   Feldbreite nach Inhalt, lange Erklärungen und Rechtsgrundlagen hinter dem Info-Button, Platzhalter per
   Kopier-Button.

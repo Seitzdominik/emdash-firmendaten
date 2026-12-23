@@ -305,6 +305,32 @@ describe("Sichern & Übertragen", () => {
 	});
 });
 
+describe("Pflichtangaben", () => {
+	it("dieselbe Zahl in Kopfzeile, Menü, Kennzahl, Fortschritt und Tabs, auch für den zweiten Kommunikationsweg", async () => {
+		const data = company();
+		// Es fehlen die Straße und Telefon bzw. Kontaktformular
+		data.company = { ...data.company, postal_code: "10000", city: "Stadt", register_court: "Berlin", register_number: "HRB 1", representatives: "Erika Muster", vat_id: "DE123456788", email: "a@example.test" };
+		await open({ data });
+		const stat = [...document.querySelectorAll(".eda-stat")].find((s) => s.textContent!.includes("Pflichtangaben fehlen"))!;
+		expect(stat.querySelector("dd")!.textContent).toBe("2");
+		expect(chip()).toContain("2 Pflichtangaben fehlen");
+		const badge = () => nav().find((b) => b.textContent!.startsWith("Firma"))!.querySelector(".eda-badge")?.textContent;
+		expect(badge()).toBe("2");
+		const bar = document.querySelector(".eda-progress__bar")!;
+		expect(Number(bar.getAttribute("aria-valuemax")) - Number(bar.getAttribute("aria-valuenow"))).toBe(2);
+
+		await goTo("Firma");
+		const tabBadges = () => [...document.querySelectorAll('[role="tab"]')].map((t) => t.querySelector(".fd-badge [aria-hidden]")?.textContent ?? "0");
+		expect(tabBadges().map(Number).reduce((a, b) => a + b, 0)).toBe(2);
+		await act(async () => [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((t) => t.textContent!.startsWith("Kontakt"))!.click());
+		expect(section("contact").textContent).toContain("Pflichtangabe fehlt (Telefon oder Kontaktformular)");
+		await type(document.querySelector<HTMLInputElement>("#fd-f-contact_form_url")!, "https://example.test/kontakt");
+		expect(section("contact").textContent).not.toContain("Pflichtangabe fehlt");
+		expect(badge()).toBe("1");
+		expect(chip()).toContain("1 Pflichtangabe fehlt");
+	});
+});
+
 describe("Einrichtung", () => {
 	it("steht bei einer neuen Website auf der Übersicht und lässt sich überspringen", async () => {
 		await open({ data: emptyData(), revision: null, skipped: false });

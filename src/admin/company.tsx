@@ -294,7 +294,7 @@ function CompanyField(props: CompanyProps & { k: FieldKey }) {
 			hint={hint}
 			info={infoText(info)}
 			error={error}
-			missing={missing ? `Pflichtangabe fehlt${def.basis ? ` · ${def.basis}` : ""}` : undefined}
+			missing={missing ? `Pflichtangabe fehlt${k === "phone" ? " (Telefon oder Kontaktformular)" : ""}${def.basis ? ` · ${def.basis}` : ""}` : undefined}
 			width={fieldWidth(k)}
 			actions={props.rights.manage && isPublic(def) ? <CopyButton text={`{undt.${k}}`} label={`Platzhalter {undt.${k}} kopieren`} /> : undefined}
 			after={

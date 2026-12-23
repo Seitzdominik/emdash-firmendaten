@@ -2,7 +2,7 @@
  * Fälle aus dem WP-Plugin (dev/tests/test-stammdaten.php, test-firma.php), auf EmDash übertragen.
  */
 import { describe, expect, it } from "vitest";
-import { audit } from "../audit";
+import { audit, auditCounts } from "../audit";
 import { authorityText, AUTHORITIES } from "../authorities";
 import { blocksToHtml } from "../html";
 import { EDITOR_FIELDS, field, FIELDS, LEGAL_FORMS, PROFILE_DEFAULTS, PROFILE_QUESTIONS, STATES, type Profile } from "../register";
@@ -209,10 +209,33 @@ describe("Firma: Karten, Zähler, Zustand", () => {
 		expect(state.tabs.tax.label).toBe("Steuer");
 		expect(state.applies.register_court).toBe(false);
 		expect(state.applies.owner_name).toBe(true);
-		expect(state.missing).toEqual(["street", "postal_code", "city"]);
+		// phone: zweiter Kommunikationsweg neben der E-Mail-Adresse
+		expect(state.missing).toEqual(["street", "postal_code", "city", "phone"]);
 		expect(state.tabs.address.count).toBe(3);
-		expect(state.tabs.contact.count).toBe(0);
+		expect(state.tabs.contact.count).toBe(1);
 		expect(state.title).toBe("Einzelunternehmen (nicht im Register)");
+	});
+	it("zweiter Kommunikationsweg: Telefon oder Kontaktformular, unabhängig von der E-Mail-Adresse", () => {
+		const contact = (c: Record<string, string>) => {
+			const s = companyState(seed({ legal_form: "sole" }, c));
+			return [s.missing.filter((k) => k === "email" || k === "phone"), s.tabs.contact.count, s.required];
+		};
+		const all = contact({})[2];
+		expect(contact({})).toEqual([["email", "phone"], 2, all]);
+		expect(contact({ email: "a@example.test" })).toEqual([["phone"], 1, all]);
+		expect(contact({ email: "a@example.test", phone: "+49 30 1" })).toEqual([[], 0, all]);
+		expect(contact({ email: "a@example.test", contact_form_url: "https://example.test/kontakt" })).toEqual([[], 0, all]);
+	});
+	it("Prüfung und Zähler nennen dieselbe Zahl", () => {
+		for (const legal_form of ["sole", "gmbh", "ug", "gmbhcokg"] as const) {
+			for (const company of [{}, { email: "a@example.test" }, { company_name: "X", phone: "+49 30 1" }] as Record<string, string>[]) {
+				const data = seed({ legal_form, vat_status: "standard", is_regulated: true }, company);
+				const state = companyState(data);
+				expect(auditCounts(audit(data)).error).toBe(state.missing.length);
+				expect(Object.values(state.tabs).reduce((n, t) => n + t.count, 0)).toBe(state.missing.length);
+				expect(state.required).toBeGreaterThanOrEqual(state.missing.length);
+			}
+		}
 	});
 	it("GmbH mit Heilberuf", () => {
 		const state = companyState(seed({ legal_form: "gmbh", is_regulated: true, is_medical: true, has_editorial: true, vat_status: "small_business" }, { company_name: "Praxis GmbH" }));
