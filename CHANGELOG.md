@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2026-12-27)
+
+- Info-Fenster und „…“-Menüs stehen auch beim Öffnen nie über den rechten Rand. Handy-Browser verbreitern sonst die
+  Seite und nehmen das nicht zurück; bisher verhinderte das nur der Rahmen von EmDash. Der Block stammt aus
+  `emdash-smtp` (f98d6ad).
+
 ## 0.4.0 (2026-12-23)
 
 Neue Oberfläche im Admin, im gleichen Rahmen wie Mail und Shop. Daten, Rechte, Ausgabe auf der Website,

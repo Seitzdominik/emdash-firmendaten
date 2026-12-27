@@ -17,7 +17,7 @@ Das ist der EmDash-Port des WordPress-Plugins „Unternehmensdaten“. Die Schl�
 ## Einbau
 
 ```bash
-npm install github:Seitzdominik/emdash-firmendaten#v0.4.0
+npm install github:Seitzdominik/emdash-firmendaten#v0.4.1
 ```
 
 ```js

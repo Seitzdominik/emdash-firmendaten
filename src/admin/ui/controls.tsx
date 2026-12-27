@@ -1,4 +1,4 @@
-// Kopie aus emdash-smtp 974330d (Branch vorlage-0.5.9), src/admin/ui/controls.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
+// Kopie aus emdash-smtp 974330d (Branch vorlage-0.5.9), Fensterposition im Popover aus f98d6ad, src/admin/ui/controls.tsx. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.
 /**
  * Kleine Bedienelemente für alle EmDash-Plugins: Speicherstatus, Umschalter, Popover/Menü, Kopier-Button,
  * Baustein-Auswahl mit Icons, Format-Leiste, Feld mit Button. Ohne Abhängigkeit zum Plugin.
@@ -120,23 +120,29 @@ export function Popover(props: {
 			document.removeEventListener("keydown", onKey);
 		};
 	}, [open, close, props.initialFocus]);
-	// Ragt das Fenster seitlich aus der Plugin-Seite (schmal oder in der Seitenspalte), rückt es hinein
+	// Das Fenster geht an der gewünschten Kante auf und rückt so weit, dass es in der Plugin-Seite (schmal oder in der
+	// Seitenspalte) bleibt. Gemessen wird rechtsbündig: Stünde es auch nur dabei rechts über, würden Handy-Browser die
+	// Seite verbreitern und nicht mehr zurücknehmen (behoben in 0.6.0).
 	React.useLayoutEffect(() => {
 		if (!open) return;
 		const fit = () => {
 			const el = box.current;
-			if (!el) return;
-			el.style.maxWidth = el.style.translate = "";
+			const wrap = el?.parentElement;
+			if (!el || !wrap) return;
+			el.style.left = "auto";
+			el.style.right = "0";
+			el.style.maxWidth = "";
 			const area = (el.closest(".eda-split__aside--scroll,dialog,.eda") ?? document.documentElement).getBoundingClientRect();
 			if (el.offsetWidth > area.width) el.style.maxWidth = `${area.width}px`;
-			const r = el.getBoundingClientRect();
-			const shift = popShift(r.left, r.right, area.left, area.right);
-			if (shift) el.style.translate = `${shift}px`;
+			const w = wrap.getBoundingClientRect();
+			const left = props.align === "end" ? w.right - el.offsetWidth : w.left;
+			el.style.left = `${left - w.left + popShift(left, left + el.offsetWidth, area.left, area.right)}px`;
+			el.style.right = "auto";
 		};
 		fit();
 		window.addEventListener("resize", fit);
 		return () => window.removeEventListener("resize", fit);
-	}, [open]);
+	}, [open, props.align]);
 	const role = props.role ?? "dialog";
 	return (
 		<span className={`eda-pop-wrap${props.wrapClassName ? ` ${props.wrapClassName}` : ""}`}>

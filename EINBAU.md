@@ -11,10 +11,10 @@ Lockfile mit 1.5 oder 1.6 bleibt dabei und löst eine Peer-Warnung aus. Deshalb 
 ## 1. Paket installieren
 
 ```bash
-npm install github:Seitzdominik/emdash-firmendaten#v0.4.0
+npm install github:Seitzdominik/emdash-firmendaten#v0.4.1
 ```
 
-In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.4.0"`.
+In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.4.1"`.
 `package.json` und `package-lock.json` committen, Cloudflare baut mit genau diesem Stand.
 
 Das Paket enthält TypeScript-Quelltext ohne Build-Schritt (wie `@emdash-cms/plugin-forms`). Vorausgesetzt
@@ -267,7 +267,7 @@ Von 0.2.x auf 0.3.0: nichts zu tun. Die Verkäuferangaben werden beim nächsten 
 gebracht; bis dahin ergänzt `sellerForInvoice()` die neuen Felder leer. Kein Rückweg auf 0.2: Nach dem Update
 liest 0.2 die Daten nicht mehr.
 
-Von 0.3.x auf 0.4.0: nichts zu tun. Nur die Oberfläche im Admin ist neu, Daten und Schnittstellen bleiben gleich.
+Von 0.3.x auf 0.4.x: nichts zu tun. Nur die Oberfläche im Admin ist neu, Daten und Schnittstellen bleiben gleich.
 
 ## Entwicklung
 

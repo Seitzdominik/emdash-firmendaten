@@ -9,12 +9,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const SOURCE = "emdash-smtp 974330d (Branch vorlage-0.5.9)";
-/** SHA-256 der Dateien im Pilot (git show 974330d:src/admin/ui/<datei>) */
+/** Einzelne Blöcke aus einem neueren Stand. controls.tsx: nur das useLayoutEffect im Popover, der Kopier-Button bleibt */
+const PATCHED: Record<string, string> = { "controls.tsx": ", Fensterposition im Popover aus f98d6ad" };
+/** SHA-256 der Dateien im Pilot (git show 974330d:src/admin/ui/<datei>); bei PATCHED mit dem ersetzten Block */
 const PILOT: Record<string, string> = {
 	"actions.tsx": "f7d4514ded5ef46f1dcb3fff4ef9e24b50b2d86781db8ac6d3bf012a1405cef0",
 	"button.tsx": "70addec01bc21c9b2234d74bb60bc2b1632703b1f8da7cc1044930a3516e931e",
 	"confirm.tsx": "4053bd4ae579d94197c32dc0bab7e894573fa4a42e4048e68d121f90b83f0389",
-	"controls.tsx": "ffbef5294fa8de8195eb44831df008c7384a4e983e835ca56bb1eb99cc348350",
+	"controls.tsx": "6b3e5456b1d665917e46ac64ef1e76c4c80b38f517c2268041cfaa18a98c559d",
 	"dashboard.tsx": "cdffe4cc595680dde0cb0bfc5c55941a2881bd19b287bd056d1f7c2b9979dcbf",
 	"icons.tsx": "847fa3c33a85b568d727080c9bf89326611d740df817a16d5163124856841009",
 	"index.ts": "467502f02d7fa356a25793e5423080966716e18dd85ddd4e22a007bb48db57c3",
@@ -37,7 +39,7 @@ describe("Kopie der UI-Bausteine", () => {
 		for (const [name, sha] of Object.entries(PILOT)) {
 			const raw = readFileSync(join(dir, name));
 			const nl = raw.indexOf(10);
-			expect(raw.subarray(0, nl).toString("utf8"), name).toBe(`// Kopie aus ${SOURCE}, src/admin/ui/${name}. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.`);
+			expect(raw.subarray(0, nl).toString("utf8"), name).toBe(`// Kopie aus ${SOURCE}${PATCHED[name] ?? ""}, src/admin/ui/${name}. Nicht hier ändern: Änderungen über den Mail-Pilot, dann neu kopieren.`);
 			expect(createHash("sha256").update(raw.subarray(nl + 1)).digest("hex"), name).toBe(sha);
 		}
 	});
