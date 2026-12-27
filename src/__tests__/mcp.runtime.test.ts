@@ -187,6 +187,18 @@ describe("Werkzeug update", () => {
 		expect(await tool("chef", "update", { modules: { seo: { neu: 1 } }, revision })).toMatchObject({ ok: false, error: "INVALID" });
 		expect(await tool("chef", "update", { company: { phone: "0821 999" }, revision: "alt" })).toMatchObject({ ok: false, error: "CONFLICT" });
 	});
+	it("ohne Änderung wird nichts gespeichert, die Revision bleibt", async () => {
+		const before = await options();
+		const { data } = await tool("chef", "get");
+		for (const change of [{}, { company: {} }, { company: JSON.parse('{"__proto__":{"phone":"0821 999"}}') }, { modules: { banner: {} } }, data]) {
+			const { schemaVersion: _, ...input } = change;
+			expect(await tool("chef", "update", { ...input, revision })).toMatchObject({ ok: true, changed: [], revision });
+		}
+		expect(await tool("chef", "update", { revision: "alt" })).toMatchObject({ ok: false, error: "CONFLICT" });
+		expect(await options()).toEqual(before);
+		expect(logged.filter((l) => l.includes("KI-Zugriff"))).toEqual([]);
+		expect(await tool("chef", "update", { company: { phone: "0821 999" }, revision })).toMatchObject({ ok: true, changed: ["company.phone"] });
+	});
 	it("unlesbare gespeicherte Daten überschreibt die KI nicht mit leeren", async () => {
 		const name = (await options()).find((o: any) => o.name.endsWith(":data")).name;
 		await runtime.db.updateTable("options").set({ value: JSON.stringify({ ...stored(), fremd: 1 }) }).where("name", "=", name).execute();

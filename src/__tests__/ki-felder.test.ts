@@ -151,6 +151,33 @@ describe("Werte in offenen Feldern", () => {
 		for (const iban of [DE, AT, "CH9300762011623852957", "BE68539007547034", "FR1420041010050500013M02606", "GB29NWBK60161331926819", "NL91ABNA0417164300", "RO49AAAA1B31007593840000"]) expect(ibansIn(`Konto: ${iban}.`), iban).toEqual([iban]);
 		for (const t of ["DE8937040044053201300", "Für Euro 20 Rabatt auf alles sichern", "{undt.bank_iban}"]) expect(ibansIn(t), t).toEqual([]);
 	});
+	it("ähnliche kyrillische und griechische Buchstaben, auch klein geschrieben", () => {
+		for (const t of ["АТ61 1904 3002 3457 3201", "АT611904300234573201", "ат61 1904 3002 3457 3201", "ΑΤ61 1904 3002 3457 3201", "Аτ611904300234573201"]) expect(ibansIn(`Konto: ${t}`), t).toEqual([AT]);
+		expect(ibansIn("ԀЕ89 3704 0044 0532 0130 00")).toEqual([DE]);
+		for (const c of "СϹϲс") expect(ibansIn(`${c}Н93 0076 2011 6238 5295 7`), c).toEqual(["CH9300762011623852957"]);
+		// Auch im Bankteil
+		expect(ibansIn("GB29 ΝWВК 6016 1331 9268 19")).toEqual(["GB29NWBK60161331926819"]);
+	});
+
+	it("Ziffern anderer Schriften", () => {
+		// arabisch, persisch, Devanagari, Thai, N'Ko, Adlam (außerhalb der ersten 65536 Zeichen), vollbreit
+		for (const zero of [0x0660, 0x06f0, 0x0966, 0x0e50, 0x07c0, 0x1e950, 0xff10]) {
+			const t = DE.replace(/[0-9]/g, (d) => String.fromCodePoint(zero + Number(d)));
+			expect(ibansIn(t), t).toEqual([DE]);
+		}
+	});
+
+	it("normaler kyrillischer und griechischer Text ist kein Fund", () => {
+		for (const t of [
+			"Здравствуйте! Ваш заказ 2026-00042 от 27.12.2026 оплачен. Все 12 уроков доступны до 31.12.2027, 10:00. Телефон: +49 8051 1234567.",
+			"Добрий день! Усе 24 заняття з 12.01.2027 до 30.06.2027, сума 1.190,00 €, рахунок 2026-00042.",
+			"Καλημέρα! Η παραγγελία 2026-00042 της 27.12.2026 πληρώθηκε. Τηλέφωνο +30 210 1234567, έως 31.12.2027.",
+			"АТ60 1904 3002 3457 3201",
+		]) expect(ibansIn(t), t).toEqual([]);
+	});
+	it("ähnliche Buchstaben auch im Infobanner", () => {
+		expect(found({ modules: { banner: { text: "Neues Konto: АТ61 1904 3002 3457 3201" } } })).toEqual(["modules.banner.text"]);
+	});
 	it("Links: Kontaktformular, Website und Banner nur zur eigenen Website", () => {
 		expect(found({ company: { contact_form_url: "https://example.net/k", website: "https://example.net" }, modules: { banner: { link_url: "https://example.net" } } })).toEqual(["company.contact_form_url", "company.website", "modules.banner.link_url"]);
 		expect(found({ company: { contact_form_url: "https://muster.de/k", website: "https://muster.de" }, modules: { banner: { link_url: "/kontakt" } } })).toEqual([]);

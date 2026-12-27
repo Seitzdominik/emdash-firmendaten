@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.3 (2026-12-27)
+
+- IBAN in Texten der KI: Die Prüfung erkennt auch ähnlich aussehende Buchstaben und Ziffern anderer Schriften, gleich
+  wie in `emdash-smtp`. Normaler kyrillischer oder griechischer Text löst nichts aus.
+- `update` nennt in der Antwort die geänderten Felder (`changed`). Ändert ein Aufruf nichts, wird nichts gespeichert, und
+  die Revision bleibt gleich.
+- Die Beschreibungen der Werkzeuge sind unverändert, ein bestätigter KI-Zugriff bleibt beim Update von 0.4.2 an.
+
 ## 0.4.2 (2026-12-27)
 
 **Sicherheitsupdate: Die KI ändert keine kritischen Angaben mehr. Bitte zeitnah aktualisieren.**

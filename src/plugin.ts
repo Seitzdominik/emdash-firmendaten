@@ -537,11 +537,15 @@ export function createPlugin(): ResolvedPlugin {
 					const cleaned = validateData(next);
 					const values = cleaned.ok ? lockedValues(data, cleaned.data, ctx.site.url) : [];
 					if (values.length) return refuse(values);
+					// Nichts geändert: nicht speichern, sonst bekäme ein leerer Aufruf eine neue Revision.
+					if (cleaned.ok && revision === a.revision && changedFields(data, cleaned.data).length === 0) {
+						return { ok: true, changed: [], message: "Es hat sich nichts geändert, gespeichert wurde nichts.", revision, check: auditCounts(audit(data)) };
+					}
 					const result = await save(ctx, a.rights, next, revision, data);
 					if (!result.ok) return result;
 					const fields = changedFields(data, result.data);
 					if (fields.length) ctx.log.info("KI-Zugriff: Firmendaten geändert", { fields, at: new Date().toISOString() });
-					return { ok: true, revision: result.revision, check: auditCounts(audit(result.data)) };
+					return { ok: true, changed: fields, revision: result.revision, check: auditCounts(audit(result.data)) };
 				},
 			},
 			"mcp/schema": {
