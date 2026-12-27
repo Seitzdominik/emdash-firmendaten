@@ -49,7 +49,8 @@ Admin-Konto gehört. Die Liste steht in `src/ai.ts`, neue Felder sind von selbst
 | `emdash-firmendaten/plugin` | Plugin im Worker: Routen, Hooks (`page:metadata`, `page:fragments`), MCP |
 | `emdash-firmendaten/admin` | Admin-Seite (React) |
 | `emdash-firmendaten/astro` | `getFirmendaten(Astro)`, `<FirmendatenText>`, Komponenten, Blöcke |
-| `emdash-firmendaten/server` | `readFirmendaten()`, `sellerForInvoice()` für andere Plugins (ohne Astro) |
+| `emdash-firmendaten/block-components` | Liste der Bausteine, lädt EmDash selbst |
+| `emdash-firmendaten/server` | `readFirmendaten()`, `sellerForInvoice()` für andere Plugins, `BANNER_SCRIPT` für die CSP (ohne Astro) |
 | `emdash-firmendaten/legacy` | Übergang für alte Platzhalter der Collection `stammdaten` |
 
 Fähigkeiten: `hooks.page-fragments:register` (Infobanner), `content:read` und `schema:read` (Prüfung der

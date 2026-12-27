@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.4 (2026-12-27)
+
+- Bausteine erscheinen unabhängig davon, was die Website zuerst lädt. Lud eine Datei `emdash-firmendaten/astro` vor
+  `emdash/ui` (etwa die Middleware wegen `BANNER_SCRIPT`), kannte EmDash keinen der Bausteine: Impressum und
+  Datenschutz-Baustein blieben leer, ohne sichtbaren Fehler. Die Liste für EmDash liegt jetzt in einem eigenen Einstieg,
+  `emdash-firmendaten/block-components`. Im Projekt ist dafür nichts zu ändern.
+- `BANNER_SCRIPT` gibt es auch über `emdash-firmendaten/server`, ohne dass Komponenten mitgeladen werden. Der Text und
+  damit der Hash sind unverändert, der Export aus `emdash-firmendaten/astro` bleibt.
+- Die Beschreibungen der Werkzeuge sind unverändert, ein bestätigter KI-Zugriff bleibt beim Update von 0.4.2 oder 0.4.3 an.
+
 ## 0.4.3 (2026-12-27)
 
 - IBAN in Texten der KI: Die Prüfung erkennt auch ähnlich aussehende Buchstaben und Ziffern anderer Schriften, gleich

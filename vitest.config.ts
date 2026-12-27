@@ -14,12 +14,14 @@ const emdashBuildModules = {
 export default defineConfig({
 	test: {
 		projects: [
-			{ test: { name: "paket", include: ["src/**/__tests__/**/*.test.ts"], exclude: ["src/**/*.runtime.test.ts"] } },
+			{ test: { name: "paket", include: ["src/**/__tests__/**/*.test.ts"], exclude: ["src/**/*.runtime.test.ts", "src/**/*.astro.test.ts"] } },
 			{
 				// Tests gegen die echte Laufzeit von EmDash: nur hier läuft das Paket emdash durch Vite
 				plugins: [emdashBuildModules],
 				test: { name: "emdash", include: ["src/**/*.runtime.test.ts"], server: { deps: { inline: [/node_modules\/emdash\//] } } },
 			},
+			// Tests mit den echten .astro-Dateien, übersetzt von Astro
+			"./vitest.astro.config.ts",
 		],
 	},
 });

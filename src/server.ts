@@ -37,6 +37,11 @@ export {
 } from "./engine/checks";
 export { firmendatenAdminLink, type AdminLinkTarget } from "./engine/deeplink";
 export { PLUGIN_ID } from "./meta";
+/**
+ * Text des Infobanner-Skripts für eine Content-Security-Policy mit Hash, derselbe wie in "emdash-firmendaten/astro".
+ * Von hier laden Middleware und Hilfsdateien ihn ohne Komponenten.
+ */
+export { BANNER_SCRIPT } from "./engine/banner";
 
 export interface ReadOptions {
 	/** Schnappschuss direkt übergeben (Tests, eigene Quelle). Ohne Angabe wird er gelesen. */

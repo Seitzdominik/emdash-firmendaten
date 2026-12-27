@@ -11,10 +11,10 @@ Lockfile mit 1.5 oder 1.6 bleibt dabei und löst eine Peer-Warnung aus. Deshalb 
 ## 1. Paket installieren
 
 ```bash
-npm install github:Seitzdominik/emdash-firmendaten#v0.4.3
+npm install github:Seitzdominik/emdash-firmendaten#v0.4.4
 ```
 
-In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.4.3"`.
+In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.4.4"`.
 `package.json` und `package-lock.json` committen, Cloudflare baut mit genau diesem Stand.
 
 Das Paket enthält TypeScript-Quelltext ohne Build-Schritt (wie `@emdash-cms/plugin-forms`). Vorausgesetzt
@@ -118,6 +118,10 @@ Website, also aus dem Design-System.
 4. *Einstellungen*: nicht gebrauchte Bereiche abschalten und festlegen, wer die Angaben pflegen darf
    (Standard: Administratoren und Redakteure).
 
+5. Zum Schluss Impressum und Datenschutz auf der fertigen Website öffnen und nachsehen, ob die Angaben dastehen. Kennt
+   EmDash einen Baustein nicht, bleibt die Stelle leer; nur im Quelltext steht dann
+   `PortableText [components.type] is missing "undt-imprint"`. Nach jedem Update kurz wiederholen.
+
 ## 6. Claude (MCP)
 
 1. Unter *Plugins › Firmendaten › Details* „Agent access“ einschalten.
@@ -145,9 +149,12 @@ Infobanner rechnen im Browser nach und bleiben auch auf gecachten Seiten richtig
 Seiten mit `script-src` ohne `'unsafe-inline'` erlauben es per Hash. Der Text ist fest und kommt als Export:
 
 ```ts
-import { BANNER_SCRIPT } from "emdash-firmendaten/astro";
+import { BANNER_SCRIPT } from "emdash-firmendaten/server";
 const hash = `'sha256-${createHash("sha256").update(BANNER_SCRIPT).digest("base64")}'`;
 ```
+
+Der Einstieg `emdash-firmendaten/server` lädt keine Komponenten und passt deshalb für Middleware und Hilfsdateien.
+Aus `emdash-firmendaten/astro` gibt es `BANNER_SCRIPT` weiterhin.
 
 `createHash` kommt aus `node:crypto` (auf Cloudflare mit `nodejs_compat`); ohne das geht es auch mit
 `crypto.subtle.digest("SHA-256", …)`.
@@ -281,12 +288,17 @@ Von 0.3.x auf 0.4.x: nichts zu tun. Nur die Oberfläche im Admin ist neu, Daten 
 Auf 0.4.2, bitte zeitnah: Sicherheitsupdate für den KI-Zugriff. Er ist danach aus. Unter *Plugins › Firmendaten › Details* „Agent access“ neu bestätigen, wenn
 du ihn nutzt. Eigene Skripte mit Token erreichen nur die Routen hinter den Werkzeugen.
 
+Auf 0.4.4: nichts zu tun. Steht im Projekt `import "emdash/ui"` nur vor einem Import aus `emdash-firmendaten`, damit die
+Bausteine erscheinen, kann die Zeile weg.
+
 ## Entwicklung
 
 - `src/admin/ui` ist eine Kopie der gemeinsamen Admin-Bausteine aus `emdash-smtp` und wird hier nicht geändert.
   Aktualisieren: Dateien neu kopieren, Kopfzeile mit Commit anpassen, Prüfsummen in
   `src/admin/__tests__/ui-copy.test.ts` erneuern.
 - Im Paket: `npm install`, `npm test` (Vitest), `npm run typecheck`, `npm run berufe:check`.
+- `src/astro/block-components.ts` ist die Liste der Bausteine für EmDash. Weder sie noch eine Komponente darin darf
+  `emdash/ui` laden, sonst hängt die Ausgabe wieder an der Ladereihenfolge (Test `ladereihenfolge.astro.test.ts`).
 - Im Testprojekt per Pfad einbinden: `.npmrc` mit `install-links=true` und
   `npm install ../emdash-firmendaten`. Dann installiert npm eine Kopie statt eines Symlinks, und `react` und
   `emdash` gibt es nur einmal. Nach Änderungen am Paket `rm -rf node_modules/emdash-firmendaten`, den Befehl

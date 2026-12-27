@@ -14,7 +14,7 @@ describe("Paket", () => {
 	});
 	it("Einträge im Descriptor zeigen auf vorhandene Exporte", async () => {
 		const src = readFileSync(new URL("../index.ts", import.meta.url), "utf8");
-		for (const m of src.matchAll(/"(emdash-firmendaten\/[a-z]+)"/g)) {
+		for (const m of src.matchAll(/"(emdash-firmendaten\/[a-z-]+)"/g)) {
 			const sub = `./${m[1].split("/")[1]}`;
 			expect(pkg.exports[sub], sub).toBeTruthy();
 			expect(() => readFileSync(new URL(`../../${pkg.exports[sub]}`, import.meta.url))).not.toThrow();

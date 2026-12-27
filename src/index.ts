@@ -19,7 +19,7 @@ export function firmendaten(): PluginDescriptor {
 		version: VERSION,
 		entrypoint: "emdash-firmendaten/plugin",
 		adminEntry: "emdash-firmendaten/admin",
-		componentsEntry: "emdash-firmendaten/astro",
+		componentsEntry: "emdash-firmendaten/block-components",
 		adminPages: [{ path: "/", label: "Firmendaten", icon: "buildings" }],
 		portableTextBlocks: BLOCKS,
 		format: "native",
