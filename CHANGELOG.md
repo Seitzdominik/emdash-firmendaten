@@ -2,19 +2,18 @@
 
 ## 0.4.2 (2026-12-27)
 
-Sicherheitsupdate für den KI-Zugriff (MCP). Bisher konnte die KI mit dem Token eines Admin-Kontos auch die
-Bankverbindung ändern, sofort und ohne Klick. Ein Shop nimmt sie für Rechnungen, E-Rechnungen und Zahlungserinnerungen.
+**Sicherheitsupdate: Die KI ändert keine kritischen Angaben mehr. Bitte zeitnah aktualisieren.**
 
-- **`update` ändert nur noch Anschrift, Kontakt, Öffnungszeiten, Preise, Social, FAQ und Infobanner.** Alles andere
-  ändert ein Mensch im Admin: Firmenname, Inhaber, Rechtsform, Register, Vertretung, Steuer, Bankverbindung, Beruf,
-  Datenschutz, Rechtsseiten, Suchmaschinen und Einstellungen. Das gilt auch für Administratoren.
-- Enthält ein Aufruf davon eine Änderung, wird er ganz abgelehnt, nichts wird gespeichert. Die Antwort nennt Felder und
-  Link in den Admin. Unverändert mitgeschickte Werte stören nicht.
+- **Die KI ändert nur noch** Telefon, Fax, Links, Öffnungszeiten, Preise, Social, FAQ und Infobanner. Alles andere ändert
+  ein Mensch im Admin, auch bei Administratoren: Firmenname, Anschrift, E-Mail, Rechtsform, Register, Steuer,
+  Bankverbindung, Rechtsseiten, Hinweis zur Umsatzsteuer, Suchmaschinen, Einstellungen und die übrigen Angaben.
+- Kontaktformular, Website und Infobanner verlinkt die KI nur auf die eigene Website, Karten und Social-Profile nur mit
+  `https://`. In Texte schreibt sie keine IBAN.
+- Passt eine Angabe nicht dazu, lehnt `update` den ganzen Aufruf ab und nennt Felder und Link in den Admin. Unverändert
+  mitgeschickte Werte stören nicht.
 - Die Regel ist eine feste Liste erlaubter Felder. Neue Felder sind für die KI von selbst gesperrt.
-- **Tokens erreichen nur noch die Routen hinter den Werkzeugen.** `data/save`, `transfer/*`, `legal/status` und
-  `onboarding/mark` gehen nur mit Anmeldung im Admin.
-- Lassen sich die gespeicherten Daten nicht lesen, ändert `update` nichts. Bisher hätte ein Aufruf sie durch leere ersetzt.
-- Jede Änderung über die KI steht im Log des Workers: Feldnamen und Zeitpunkt, keine Werte. Abgelehnte Versuche auch.
+- Tokens erreichen nur die Routen hinter den Werkzeugen, alle übrigen brauchen eine Anmeldung im Admin.
+- Änderungen über die KI und abgelehnte Aufrufe stehen im Log des Workers: Feldnamen und Zeitpunkt, keine Werte.
 - `update` ist als „destructive“ gekennzeichnet, Programme können vor dem Aufruf nachfragen.
 
 **Nach dem Update ist der KI-Zugriff aus,** bis ihn jemand unter *Plugins › Firmendaten* neu bestätigt. Das ist gewollt:

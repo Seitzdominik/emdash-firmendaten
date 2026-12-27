@@ -3,38 +3,31 @@
  *
  * - Feste Liste der erlaubten Felder, nicht der verbotenen. Alles, was hier fehlt, ändert nur ein Mensch im Admin.
  *   Ein neues Feld ist damit für die KI gesperrt, bis es jemand bewusst einträgt (ein Test fällt dabei auf).
- * - Warum: Gespeichertes ist sofort öffentlich, und der Shop nimmt es für Rechnungen, E-Rechnungen und
- *   Zahlungserinnerungen. Es genügt sonst, dass die KI einen Text liest wie „Unsere Bankverbindung hat sich geändert“.
+ * - Warum: Gespeichertes ist sofort öffentlich, und der Shop übernimmt es.
+ * - Auch in offenen Feldern geht nicht jeder Wert: Linkziele und IBANs in Texten prüft `lockedValues`.
  * - Die Rolle der Person zählt dafür nicht, auch Administratoren ändern Gesperrtes nur im Admin.
  */
 import { PluginRouteError } from "emdash";
 import type { PluginRoute, RouteContext } from "emdash";
 import { ADMIN_PATH, firmendatenAdminLink } from "./engine/deeplink";
+import { ibansIn } from "./engine/iban";
 import { MODULE_FIELDS, MODULE_KEYS, moduleSchemas, MODULES, settingsSchema, type ModuleKey, type Modules } from "./engine/modules";
 import { FIELD_KEYS, field, PROFILE_ORDER, PROFILE_QUESTIONS, type FieldKey } from "./engine/register";
 import { companySchema, profileSchema, type FirmendatenData } from "./engine/schema";
 
-/** Anschrift und Kontakt. Der Firmenname fehlt bewusst: Ohne eigenen Kontoinhaber steht er bei der Bankverbindung. */
-export const AI_FIELDS: readonly FieldKey[] = [
-	"street",
-	"address_addition",
-	"postal_code",
-	"city",
-	"country",
-	"state",
-	"maps_google",
-	"maps_apple",
-	"email",
-	"phone",
-	"fax",
-	"contact_form_url",
-	"website",
-];
+/**
+ * Telefon, Fax und Links. Bewusst nicht dabei: Anschrift und E-Mail (dorthin gehen Widerrufe und Rücksendungen) und der
+ * Firmenname (ohne eigenen Kontoinhaber steht er bei der Bankverbindung).
+ */
+export const AI_FIELDS: readonly FieldKey[] = ["maps_google", "maps_apple", "phone", "fax", "contact_form_url", "website"];
 
-/** Bereiche, Feld für Feld. Suchmaschinen fehlt, das pflegen auch im Admin nur Administratoren. */
+/**
+ * Bereiche, Feld für Feld. Suchmaschinen fehlt, das pflegen auch im Admin nur Administratoren. Bei den Preisen fehlt
+ * der Hinweis zur Umsatzsteuer.
+ */
 export const AI_MODULE_FIELDS: { readonly [K in ModuleKey]: readonly (keyof Modules[K])[] } = {
 	hours: ["days", "special", "note", "suffix", "closed_label", "day_language"],
-	prices: ["intro", "items", "vat_note", "footnote"],
+	prices: ["intro", "items"],
 	social: ["items", "layout", "show_icons", "show_labels", "rel_me", "new_tab", "new_tab_icon"],
 	faq: ["items", "style", "open_first", "schema_page", "schema"],
 	banner: ["enabled", "type", "text", "link_text", "link_url", "date_from", "date_to", "dismissible", "auto_output"],
@@ -57,6 +50,8 @@ export interface LockedField {
 	label: string;
 	/** Weg im Admin */
 	link: string;
+	/** Warum gerade dieser Wert nicht geht, wenn das Feld sonst offen ist */
+	reason?: string;
 }
 
 type Group = Record<string, unknown>;
@@ -131,13 +126,114 @@ export function splitAiPatch(input: AiPatch, data: FirmendatenData): { locked: L
 	return { locked, patch };
 }
 
+// ------------------------------------------------------------------ Werte in offenen Feldern
+
+const OWN_TARGET = "Die KI setzt hier nur Ziele auf der eigenen Website.";
+const HTTPS_TARGET = "Die KI setzt hier nur Adressen mit https://.";
+const NO_IBAN = "Die KI schreibt keine Bankverbindung in Texte.";
+
+/** Pfad oder Adresse auf der eigenen Website? Gelesen wie im Browser, also auch `//host` und `/\host`. */
+export function isOwnTarget(value: string, siteUrl: string): boolean {
+	try {
+		// Ohne bekannte Adresse der Website gelten nur Pfade
+		const own = new URL(siteUrl || "https://website.invalid").origin;
+		return own !== "null" && new URL(value, own).origin === own;
+	} catch {
+		return false;
+	}
+}
+
+const isHttps = (value: string) => /^https:\/\//i.test(value);
+
+/** Felder, die Besucher als Text lesen. Alle anderen unterbrechen den gelesenen Text nicht. */
+const VISIBLE: ReadonlySet<string> = new Set(["text", "link_text", "intro", "group", "label", "price", "note", "question", "answer", "suffix", "closed_label"]);
+
+function decoded(value: string): string {
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return value;
+	}
+}
+
+function eachText(value: unknown, key: string, visit: (key: string, text: string) => void): void {
+	if (typeof value === "string") visit(key, value);
+	else if (Array.isArray(value)) for (const v of value) eachText(v, key, visit);
+	else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) eachText(v, k, visit);
+}
+
+/**
+ * IBANs in den Feldern, die die KI ändern darf, mit dem Ort des ersten Fundes. Ist eine IBAN über mehrere Felder eines
+ * Bereichs verteilt, steht dort nur der Bereich: gelesen am Stück, ohne Gruppennamen und je Spalte (alle Antworten …).
+ */
+function ibansOf(data: FirmendatenData): Map<string, string> {
+	const found = new Map<string, string>();
+	const add = (at: string, text: string) => {
+		for (const iban of ibansIn(text)) if (!found.has(iban)) found.set(iban, at);
+	};
+	for (const key of AI_FIELDS) {
+		const value = data.company[key] ?? "";
+		add(`company.${key}`, value);
+		add(`company.${key}`, decoded(value));
+	}
+	for (const key of MODULE_KEYS) {
+		const parts = new Map<string, string>();
+		const append = (part: string, text: string) => parts.set(part, (parts.get(part) ?? "") + text);
+		for (const f of AI_MODULE_FIELDS[key]) {
+			eachText((data.modules[key] as Group)[f], f, (name, text) => {
+				add(`modules.${key}.${f}`, text);
+				add(`modules.${key}.${f}`, decoded(text));
+				if (!VISIBLE.has(name)) return;
+				append("*", text);
+				if (name !== "group") append("ohne group", text);
+				append(name, text);
+			});
+		}
+		for (const text of parts.values()) add(`modules.${key}`, text);
+	}
+	return found;
+}
+
+function labelled(at: string, reason: string): LockedField {
+	const [area, name, f] = at.split(".") as [string, string, string | undefined];
+	if (area === "company") return { field: at, label: field(name)!.label, link: firmendatenAdminLink({ field: name as FieldKey }), reason };
+	const key = name as ModuleKey;
+	return { field: at, label: f ? `${MODULES[key].label}: ${MODULE_FIELDS[key][f]?.label ?? f}` : MODULES[key].label, link: ADMIN_PATH, reason };
+}
+
+/**
+ * Offene Felder, aber nicht mit jedem Wert: Links führen auf die eigene Website, Karten und Profile nur über https, und
+ * keine IBAN kommt neu in einen Text. Verglichen wird der bereinigte neue Stand; was schon da war, zählt nicht.
+ */
+export function lockedValues(before: FirmendatenData, after: FirmendatenData, siteUrl: string): LockedField[] {
+	const out: LockedField[] = [];
+	const own = (at: string, was: string, now: string) => {
+		if (now && now !== was && !isOwnTarget(now, siteUrl)) out.push(labelled(at, OWN_TARGET));
+	};
+	for (const key of ["contact_form_url", "website"] as const) own(`company.${key}`, before.company[key] ?? "", after.company[key] ?? "");
+	own("modules.banner.link_url", before.modules.banner.link_url, after.modules.banner.link_url);
+
+	for (const key of ["maps_google", "maps_apple"] as const) {
+		const now = after.company[key] ?? "";
+		if (now && now !== (before.company[key] ?? "") && !isHttps(now)) out.push(labelled(`company.${key}`, HTTPS_TARGET));
+	}
+	const profiles = new Set(before.modules.social.items.map((i) => i.url));
+	if (after.modules.social.items.some((i) => !profiles.has(i.url) && !isHttps(i.url))) out.push(labelled("modules.social.items", HTTPS_TARGET));
+
+	const known = ibansOf(before);
+	const places = new Set([...ibansOf(after)].filter(([iban]) => !known.has(iban)).map(([, at]) => at));
+	for (const at of places) out.push(labelled(at, NO_IBAN));
+	return out;
+}
+
 /** Absage an die KI. Nennt Felder und Weg, wiederholt aber keine Werte. */
 export function lockedAnswer(locked: LockedField[], url: (path: string) => string) {
 	const items = locked.slice(0, 20).map((l) => ({ ...l, link: url(l.link) }));
+	const reasons = [...new Set(items.flatMap((l) => (l.reason ? [l.reason] : [])))];
 	return {
 		ok: false,
 		error: "LOCKED",
-		message: `Das ändert nur ein Mensch im Admin unter Firmendaten: ${items.map((l) => l.label).join(", ")}. Gespeichert wurde nichts, auch nicht der Rest des Aufrufs.`,
+		message: `Das ändert nur ein Mensch im Admin unter Firmendaten: ${items.map((l) => l.label).join(", ")}. ${reasons.map((x) => `${x} `).join("")}Gespeichert wurde nichts, auch nicht der Rest des Aufrufs.`,
 		fields: items,
 		link: items.length === 1 ? items[0]!.link : url(ADMIN_PATH),
 	} as const;

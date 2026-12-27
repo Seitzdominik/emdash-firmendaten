@@ -126,10 +126,12 @@ Website, also aus dem Design-System.
 Danach gibt es die Werkzeuge `firmendaten__get`, `__schema`, `__update` (mit Revision, gleiche Prüfung wie im
 Admin), `__check` (Pflichtangaben und Rechtsseiten) und `__placeholders`.
 
-`__update` ändert nur Anschrift (mit Administratorrechten), Kontakt, Öffnungszeiten, Preise, Social, FAQ und Infobanner.
-Bankverbindung, Steuer, Firmenname, Rechtsform, Register und alles Übrige ändert nur ein Mensch im Admin. Enthält ein
-Aufruf davon eine Änderung, wird er ganz abgelehnt. Änderungen über die KI stehen mit Feldnamen und Zeitpunkt im Log des
-Workers.
+`__update` ändert nur Telefon, Fax, Links, Öffnungszeiten, Preise, Social, FAQ und Infobanner. Anschrift, E-Mail,
+Bankverbindung, Steuer und alles Übrige ändert nur ein Mensch im Admin. Kontaktformular, Website und Infobanner führen
+nur auf die eigene Website, Texte enthalten keine IBAN. Passt etwas nicht dazu, wird der ganze Aufruf abgelehnt.
+Änderungen über die KI stehen mit Feldnamen und Zeitpunkt im Log des Workers.
+
+Die eigene Website ist die Adresse, die in EmDash unter *Einstellungen* steht.
 
 Ändert ein Update die Beschreibung eines Werkzeugs, schaltet EmDash den Zugriff ab, bis ihn jemand neu bestätigt.
 
@@ -276,8 +278,8 @@ liest 0.2 die Daten nicht mehr.
 
 Von 0.3.x auf 0.4.x: nichts zu tun. Nur die Oberfläche im Admin ist neu, Daten und Schnittstellen bleiben gleich.
 
-Auf 0.4.2: Der KI-Zugriff ist danach aus. Unter *Plugins › Firmendaten › Details* „Agent access“ neu bestätigen, wenn
-du ihn nutzt. Eigene Skripte mit Token erreichen nur noch die Routen hinter den Werkzeugen, nicht mehr `data/save`.
+Auf 0.4.2, bitte zeitnah: Sicherheitsupdate für den KI-Zugriff. Er ist danach aus. Unter *Plugins › Firmendaten › Details* „Agent access“ neu bestätigen, wenn
+du ihn nutzt. Eigene Skripte mit Token erreichen nur die Routen hinter den Werkzeugen.
 
 ## Entwicklung
 

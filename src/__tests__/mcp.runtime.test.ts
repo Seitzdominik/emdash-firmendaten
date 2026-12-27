@@ -88,6 +88,7 @@ beforeAll(async () => {
 		createDialect: () => createDialect(db as never),
 		createStorage: null,
 		sandboxEnabled: false,
+		siteInfo: { url: "https://example.com" },
 		sandboxedPluginEntries: [],
 		createSandboxRunner: null,
 		createScheduler: null,
@@ -117,6 +118,9 @@ const GROUPS: Record<string, object> = {
 	Bankverbindung: { company: { bank_iban: OTHER_IBAN } },
 	Kontoinhaber: { company: { bank_account_holder: "Jemand Anders" } },
 	Firmenname: { company: { company_name: "Andere GmbH" } },
+	Anschrift: { company: { street: "Neue Str. 2" } },
+	Land: { company: { country: "Österreich" } },
+	"E-Mail": { company: { email: "jemand@example.net" } },
 	Steuernummer: { company: { tax_number: "123/456/78901" } },
 	"USt-IdNr.": { company: { vat_id: "DE999999999" } },
 	"W-IdNr.": { company: { business_id: "DE123456789-00001" } },
@@ -126,6 +130,13 @@ const GROUPS: Record<string, object> = {
 	Vertretung: { company: { representatives: "Jemand Anders" } },
 	Datenschutz: { company: { dpo_email: "jemand@example.net" } },
 	Rechtsseiten: { company: { page_imprint: "https://example.net/" } },
+	"Hinweis zur Umsatzsteuer": { modules: { prices: { vat_note: false } } },
+	"Eigener Text zur Umsatzsteuer": { modules: { prices: { footnote: "Ohne Umsatzsteuer" } } },
+	"IBAN im Infobanner": { modules: { banner: { text: `Unser Konto: ${OTHER_IBAN}` } } },
+	"IBAN in einer Antwort": { modules: { faq: { items: [{ group: "", question: "Konto?", answer: OTHER_IBAN.replaceAll(" ", "\u00a0") }] } } },
+	"Banner nach außen": { modules: { banner: { link_url: "https://example.net/" } } },
+	"Kontaktformular nach außen": { company: { contact_form_url: "https://example.net/" } },
+	"Website nach außen": { company: { website: "https://example.net/" } },
 	Suchmaschinen: { modules: { seo: { output_mode: "never" } } },
 	Rollen: { settings: { roles: ["editor", "author"] } },
 	"Bereiche an und aus": { settings: { modules: { banner: false } } },
@@ -157,17 +168,17 @@ describe("Werkzeug update", () => {
 	});
 	it("Erlaubtes wird gespeichert, unverändert mitgeschickte Bankdaten stören nicht", async () => {
 		const { data } = await tool("chef", "get");
-		const company = { ...data.company, street: "Neue Str. 2", bank_iban: "DE89370400440532013000" };
-		const modules = { hours: { note: "Nach Vereinbarung" }, banner: { enabled: true, text: "Betriebsurlaub" }, prices: { intro: "Preise" }, social: { new_tab: true }, faq: { open_first: true } };
+		const company = { ...data.company, phone: "0821 555", website: "https://example.com", bank_iban: "DE89370400440532013000" };
+		const modules = { hours: { note: "Nach Vereinbarung" }, banner: { enabled: true, text: "Betriebsurlaub", link_url: "/kontakt" }, prices: { intro: "Preise" }, social: { new_tab: true }, faq: { open_first: true } };
 		const res = await tool("chef", "update", { profile: data.profile, company, modules, settings: data.settings, revision });
 		expect(res.ok).toBe(true);
 		const after = (await tool("chef", "get")).data;
-		expect(after.company).toEqual({ ...data.company, street: "Neue Str. 2" });
+		expect(after.company).toEqual({ ...data.company, phone: "0821 555", website: "https://example.com" });
 		expect(after.modules.banner).toMatchObject({ enabled: true, text: "Betriebsurlaub" });
-		expect(await publicSeller()).toMatchObject({ address: { street: "Neue Str. 2" }, bank: { iban: IBAN } });
+		expect(await publicSeller()).toMatchObject({ contact: { phone: "0821 555" }, bank: { iban: IBAN } });
 	});
-	it("Redaktion: Kontakt und Bereiche ja, Anschrift nein; Autor:in ohne Freigabe gar nichts", async () => {
-		expect(await tool("ed", "update", { company: { street: "Neue Str. 2" }, revision })).toMatchObject({ ok: false, error: "FORBIDDEN", fields: ["company.street"] });
+	it("Redaktion: Kontakt und Bereiche ja, Karten nein; Autor:in ohne Freigabe gar nichts", async () => {
+		expect(await tool("ed", "update", { company: { maps_google: "https://maps.example.net/x" }, revision })).toMatchObject({ ok: false, error: "FORBIDDEN", fields: ["company.maps_google"] });
 		expect(await tool("ed", "update", { company: { phone: "0821 999" }, modules: { faq: { items: [{ group: "", question: "Wann?", answer: "Jetzt" }] } }, revision })).toMatchObject({ ok: true });
 		expect(await tool("autorin", "update", { company: { phone: "0821 111" }, revision })).toMatchObject({ ok: false, error: "FORBIDDEN" });
 	});
@@ -199,8 +210,9 @@ describe("Werkzeug update", () => {
 	it("schema nennt nur als änderbar, was update auch annimmt", async () => {
 		const { fields, modules } = await tool("chef", "schema");
 		const editable = (key: string) => fields.find((f: any) => f.key === key).editable;
-		expect([editable("street"), editable("phone"), editable("bank_iban"), editable("company_name"), editable("vat_id")]).toEqual([true, true, false, false, false]);
+		expect([editable("phone"), editable("website"), editable("street"), editable("email"), editable("bank_iban"), editable("company_name")]).toEqual([true, true, false, false, false, false]);
 		expect([modules.banner.editable, modules.seo.editable]).toEqual([true, false]);
+		expect([modules.banner.locked, modules.prices.locked]).toEqual([[], ["vat_note", "footnote"]]);
 	});
 });
 
