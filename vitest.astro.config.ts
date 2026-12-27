@@ -30,7 +30,13 @@ export default getViteConfig(
 	{
 		plugins: [buildModules],
 		resolve: { alias },
-		test: { name: "astro", include: ["src/**/*.astro.test.ts"], server: { deps: { inline: [/node_modules\/emdash\//, /astro-portabletext/] } } },
+		test: {
+			name: "astro",
+			include: ["src/**/*.astro.test.ts"],
+			// Der erste Test übersetzt alle Komponenten von EmDash, auf GitHub dauert das über 5 Sekunden
+			testTimeout: 60_000,
+			server: { deps: { inline: [/node_modules\/emdash\//, /astro-portabletext/] } },
+		},
 	} as Parameters<typeof getViteConfig>[0],
 	{ configFile: false, logLevel: "error" },
 );
