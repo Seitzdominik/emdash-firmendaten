@@ -10,6 +10,8 @@ gepflegt im Admin oder über Claude (MCP), ausgegeben überall auf der Website.
 - **JSON-LD** `/#organization` mit Anschrift, Kontakt, Öffnungszeiten und Profilen
 - **Rechtsseiten-Prüfung**, **Sicherung und Import** (auch aus dem WordPress-Plugin „Unternehmensdaten“)
 - **Rechnungsangaben** für andere Plugins: Steuernummer, Bankverbindung und `sellerForInvoice()` ohne Astro
+- **KI-Zugriff** mit festen Grenzen: Bankverbindung, Steuer, Rechtsform, Register und Einstellungen ändert nur ein Mensch
+  im Admin, siehe unten
 - Oberfläche auf Deutsch, Speichern mit Revision und Konfliktschutz, kein öffentlicher Endpunkt
 
 Das ist der EmDash-Port des WordPress-Plugins „Unternehmensdaten“. Die Schlüssel der Angaben sind dieselben.
@@ -17,7 +19,7 @@ Das ist der EmDash-Port des WordPress-Plugins „Unternehmensdaten“. Die Schl�
 ## Einbau
 
 ```bash
-npm install github:Seitzdominik/emdash-firmendaten#v0.4.1
+npm install github:Seitzdominik/emdash-firmendaten#v0.4.2
 ```
 
 ```js
@@ -28,6 +30,14 @@ emdash({ plugins: [firmendaten()] });
 
 Vorlagen, Admin, MCP, Zugriff aus anderen Plugins und der Umstieg vom Baustein „stammdaten-recht“: siehe
 [EINBAU.md](EINBAU.md).
+
+## KI-Zugriff (MCP)
+
+Die KI liest alle Angaben. Ändern darf sie nur Anschrift, Kontakt, Öffnungszeiten, Preise, Social, FAQ und Infobanner,
+und diese Änderungen sind sofort auf der Website. Alles andere ändert nur ein Mensch im Admin, auch wenn das Token einem
+Admin-Konto gehört. Die Liste steht in `src/ai.ts`, neue Felder sind von selbst gesperrt.
+
+**Nach dem Update auf 0.4.2 ist der KI-Zugriff aus,** bis ihn jemand unter *Plugins › Firmendaten* neu bestätigt.
 
 ## Aufbau
 

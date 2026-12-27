@@ -11,10 +11,10 @@ Lockfile mit 1.5 oder 1.6 bleibt dabei und löst eine Peer-Warnung aus. Deshalb 
 ## 1. Paket installieren
 
 ```bash
-npm install github:Seitzdominik/emdash-firmendaten#v0.4.1
+npm install github:Seitzdominik/emdash-firmendaten#v0.4.2
 ```
 
-In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.4.1"`.
+In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.4.2"`.
 `package.json` und `package-lock.json` committen, Cloudflare baut mit genau diesem Stand.
 
 Das Paket enthält TypeScript-Quelltext ohne Build-Schritt (wie `@emdash-cms/plugin-forms`). Vorausgesetzt
@@ -125,6 +125,13 @@ Website, also aus dem Design-System.
 
 Danach gibt es die Werkzeuge `firmendaten__get`, `__schema`, `__update` (mit Revision, gleiche Prüfung wie im
 Admin), `__check` (Pflichtangaben und Rechtsseiten) und `__placeholders`.
+
+`__update` ändert nur Anschrift (mit Administratorrechten), Kontakt, Öffnungszeiten, Preise, Social, FAQ und Infobanner.
+Bankverbindung, Steuer, Firmenname, Rechtsform, Register und alles Übrige ändert nur ein Mensch im Admin. Enthält ein
+Aufruf davon eine Änderung, wird er ganz abgelehnt. Änderungen über die KI stehen mit Feldnamen und Zeitpunkt im Log des
+Workers.
+
+Ändert ein Update die Beschreibung eines Werkzeugs, schaltet EmDash den Zugriff ab, bis ihn jemand neu bestätigt.
 
 ## 7. Cache
 
@@ -268,6 +275,9 @@ gebracht; bis dahin ergänzt `sellerForInvoice()` die neuen Felder leer. Kein R�
 liest 0.2 die Daten nicht mehr.
 
 Von 0.3.x auf 0.4.x: nichts zu tun. Nur die Oberfläche im Admin ist neu, Daten und Schnittstellen bleiben gleich.
+
+Auf 0.4.2: Der KI-Zugriff ist danach aus. Unter *Plugins › Firmendaten › Details* „Agent access“ neu bestätigen, wenn
+du ihn nutzt. Eigene Skripte mit Token erreichen nur noch die Routen hinter den Werkzeugen, nicht mehr `data/save`.
 
 ## Entwicklung
 

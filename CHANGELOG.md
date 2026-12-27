@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.2 (2026-12-27)
+
+Sicherheitsupdate für den KI-Zugriff (MCP). Bisher konnte die KI mit dem Token eines Admin-Kontos auch die
+Bankverbindung ändern, sofort und ohne Klick. Ein Shop nimmt sie für Rechnungen, E-Rechnungen und Zahlungserinnerungen.
+
+- **`update` ändert nur noch Anschrift, Kontakt, Öffnungszeiten, Preise, Social, FAQ und Infobanner.** Alles andere
+  ändert ein Mensch im Admin: Firmenname, Inhaber, Rechtsform, Register, Vertretung, Steuer, Bankverbindung, Beruf,
+  Datenschutz, Rechtsseiten, Suchmaschinen und Einstellungen. Das gilt auch für Administratoren.
+- Enthält ein Aufruf davon eine Änderung, wird er ganz abgelehnt, nichts wird gespeichert. Die Antwort nennt Felder und
+  Link in den Admin. Unverändert mitgeschickte Werte stören nicht.
+- Die Regel ist eine feste Liste erlaubter Felder. Neue Felder sind für die KI von selbst gesperrt.
+- **Tokens erreichen nur noch die Routen hinter den Werkzeugen.** `data/save`, `transfer/*`, `legal/status` und
+  `onboarding/mark` gehen nur mit Anmeldung im Admin.
+- Lassen sich die gespeicherten Daten nicht lesen, ändert `update` nichts. Bisher hätte ein Aufruf sie durch leere ersetzt.
+- Jede Änderung über die KI steht im Log des Workers: Feldnamen und Zeitpunkt, keine Werte. Abgelehnte Versuche auch.
+- `update` ist als „destructive“ gekennzeichnet, Programme können vor dem Aufruf nachfragen.
+
+**Nach dem Update ist der KI-Zugriff aus,** bis ihn jemand unter *Plugins › Firmendaten* neu bestätigt. Das ist gewollt:
+EmDash verlangt es, sobald sich die Beschreibung eines Werkzeugs ändert. Admin und Website laufen ohne Pause weiter.
+
 ## 0.4.1 (2026-12-27)
 
 - Info-Fenster und „…“-Menüs stehen auch beim Öffnen nie über den rechten Rand. Handy-Browser verbreitern sonst die
