@@ -177,10 +177,10 @@ describe("Werte in offenen Feldern", () => {
 			"АТ60 1904 3002 3457 3201",
 		]) expect(ibansIn(t), t).toEqual([]);
 	});
-	it("iban.ts ist eine unveränderte Kopie aus emdash-smtp (a14024a)", () => {
+	it("iban.ts ist eine unveränderte Kopie aus emdash-smtp (da63ffd)", () => {
 		// Neue Fassung: nur dort ändern, neu kopieren und die Prüfsumme hier bewusst nachziehen
 		const file = readFileSync(new URL("../engine/iban.ts", import.meta.url));
-		expect(createHash("sha256").update(file).digest("hex")).toBe("bcf288b285dd15dec38aa1f57412e2d9699a3a0749b9e1be67ffc9ec03b84370");
+		expect(createHash("sha256").update(file).digest("hex")).toBe("012c1d78300ec76987065fffee77fca4da5f20bd02156539a2225fe91615ad23");
 	});
 
 	/** Dieselbe Bankverbindung, anders geschrieben */
@@ -198,12 +198,22 @@ describe("Werte in offenen Feldern", () => {
 		"Konto und BLZ": "Konto 532013000, BLZ 37040044",
 		"Kontonummer und Bankleitzahl": "Kontonummer: 0532013000 Bankleitzahl: 370 400 44",
 		"BLZ zuerst": "BLZ 370 400 44 Kto. 532013000",
+		"U+30FC als Trennzeichen": G.replaceAll(" ", "\u30fc"),
+		"U+3164 als Trennzeichen": G.replaceAll(" ", "\u3164"),
 		"hebräischer Buchstabe": "DE89 א 00 0130 0532 0044 3704",
 	};
 	it.each(Object.entries(SPELLINGS))("andere Schreibweise: %s", (_, t) => {
 		expect(ibansIn(t)).toEqual([DE]);
 		expect(found({ modules: { banner: { text: t } } })).toEqual(["modules.banner.text"]);
 		expect(found({ modules: { faq: faq("Gern.", t) } })).toEqual(["modules.faq.items"]);
+	});
+	it("Prozent-Schreibweise, auch nach einem einzelnen oder kaputten Prozentzeichen", () => {
+		const encoded = encodeURIComponent(G);
+		for (const t of [encoded, `100% sicher: ${encoded}`, `50%, dann ${encoded} und 20 %`, `%FF ${encoded}`, `%E2%82 ${encoded}`, `${encoded}%`, [...G].map((c) => `%${c.charCodeAt(0).toString(16)}`).join("")]) {
+			expect(found({ modules: { banner: { text: t } } }), t).toEqual(["modules.banner.text"]);
+		}
+		expect(found({ modules: { banner: { link_url: `/x?a=100%&b=${encoded}` } } })).toEqual(["modules.banner.link_url"]);
+		expect(found({ modules: { banner: { text: "100% Einsatz, 20 % Rabatt, 5%ige Lösung", link_url: "/suche?q=%C3%96ffnungszeiten%20heute" } } })).toEqual([]);
 	});
 	it("Konto und BLZ über Felder verteilt; Telefon und Fax nehmen nur Ziffern an", () => {
 		expect(found({ modules: { banner: { text: "Konto 532013000", link_text: "BLZ 37040044" } } })).toEqual(["modules.banner"]);
@@ -246,6 +256,14 @@ describe("Werte in offenen Feldern", () => {
 			expect(found({ modules: { faq: faq(`${RLO}123`) } }, before)).toEqual([]);
 			expect(found({ modules: { banner: { text: `${RLO}123${RLO}` } } }, before)).toEqual(["modules.banner.text"]);
 			expect(found({ modules: { banner: { text: `${RLO}123`, link_text: RLO + "x" } } }, before)).toEqual(["modules.banner.link_text"]);
+		});
+		it("auch in Prozent-Schreibweise; ein rohes Zeichen zählt nur einmal", () => {
+			expect(locked({ modules: { banner: { link_url: "/x?a=100%&b=%E2%80%AEabc" } } })).toMatchObject([{ field: "modules.banner.link_url", reason: message("U+202E") }]);
+			const before = { modules: { banner: { text: `a${RLO}b` } } };
+			expect(found({ modules: { banner: { text: `c${RLO}d` } } }, before)).toEqual([]);
+			expect(found({ modules: { banner: { text: `c${RLO}d %E2%80%AE` } } }, before)).toEqual(["modules.banner.text"]);
+			const encodedBefore = { modules: { banner: { link_url: "/x?b=%E2%80%AEabc" } } };
+			expect(found({ modules: { banner: { link_url: "/y?b=%E2%80%AEabc" } } }, encodedBefore)).toEqual([]);
 		});
 		it("Umlaute, Emojis, weiche Trennung, geschützte Leerzeichen und hebräischer oder arabischer Text gehen durch", () => {
 			const text = "Größe 10\u00a0€, Ver\u00adsand, 👩\u200d💻\u200b, שלום 12.12.2026, هاتف 0821";

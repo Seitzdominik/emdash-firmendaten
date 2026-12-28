@@ -149,13 +149,8 @@ const isHttps = (value: string) => /^https:\/\//i.test(value);
 /** Felder, die Besucher als Text lesen. Alle anderen unterbrechen den gelesenen Text nicht. */
 const VISIBLE: ReadonlySet<string> = new Set(["text", "link_text", "intro", "group", "label", "price", "note", "question", "answer", "suffix", "closed_label"]);
 
-function decoded(value: string): string {
-	try {
-		return decodeURIComponent(value);
-	} catch {
-		return value;
-	}
-}
+/** Prozent-Schreibweise auflösen (%20 …), jede Folge für sich: Ein einzelnes „100 %“ oder ein kaputtes Zeichen hält den Rest nicht auf */
+const decoded = (text: string): string => text.replace(/(?:%[0-9a-f]{2})+/gi, (s) => new TextDecoder().decode(Uint8Array.from(s.slice(1).split("%"), (h) => parseInt(h, 16))));
 
 function eachText(value: unknown, key: string, visit: (key: string, text: string) => void): void {
 	if (typeof value === "string") visit(key, value);
@@ -199,14 +194,14 @@ function ibansOf(data: FirmendatenData): Map<string, string> {
 
 /**
  * Zeichen für die Schreibrichtung, die `after` zusätzlich enthält, je Ort eine Meldung (Wortlaut wie in emdash-smtp).
- * Gezählt wird je Zeichen: Was schon dastand, darf bleiben, ein weiteres kommt nicht dazu.
+ * Gezählt wird je Zeichen, auch in Prozent-Schreibweise: Was schon dastand, darf bleiben, ein weiteres kommt nicht dazu.
  */
 function newDirectionMarks(before: FirmendatenData, after: FirmendatenData): Map<string, string> {
 	const known = new Map<string, number>();
-	eachAiText(before, (_, text) => directionMarksIn(text).forEach((mark) => known.set(mark, (known.get(mark) ?? 0) + 1)));
+	eachAiText(before, (_, text) => directionMarksIn(decoded(text)).forEach((mark) => known.set(mark, (known.get(mark) ?? 0) + 1)));
 	const added = new Map<string, Set<string>>();
 	eachAiText(after, (at, text) => {
-		for (const mark of directionMarksIn(text)) {
+		for (const mark of directionMarksIn(decoded(text))) {
 			const left = known.get(mark) ?? 0;
 			if (left) known.set(mark, left - 1);
 			else added.set(at, (added.get(at) ?? new Set()).add(`Das unsichtbare Zeichen ${mark} ist nicht erlaubt. Es ändert die Schreibrichtung.`));
