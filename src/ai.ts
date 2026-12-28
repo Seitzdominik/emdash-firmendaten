@@ -4,13 +4,14 @@
  * - Feste Liste der erlaubten Felder, nicht der verbotenen. Alles, was hier fehlt, ändert nur ein Mensch im Admin.
  *   Ein neues Feld ist damit für die KI gesperrt, bis es jemand bewusst einträgt (ein Test fällt dabei auf).
  * - Warum: Gespeichertes ist sofort öffentlich, und der Shop übernimmt es.
- * - Auch in offenen Feldern geht nicht jeder Wert: Linkziele und IBANs in Texten prüft `lockedValues`.
+ * - Auch in offenen Feldern geht nicht jeder Wert: Linkziele, Bankverbindungen und Zeichen für die Schreibrichtung
+ *   prüft `lockedValues`.
  * - Die Rolle der Person zählt dafür nicht, auch Administratoren ändern Gesperrtes nur im Admin.
  */
 import { PluginRouteError } from "emdash";
 import type { PluginRoute, RouteContext } from "emdash";
 import { ADMIN_PATH, firmendatenAdminLink } from "./engine/deeplink";
-import { ibansIn } from "./engine/iban";
+import { directionMarksIn, ibansIn } from "./engine/iban";
 import { MODULE_FIELDS, MODULE_KEYS, moduleSchemas, MODULES, settingsSchema, type ModuleKey, type Modules } from "./engine/modules";
 import { FIELD_KEYS, field, PROFILE_ORDER, PROFILE_QUESTIONS, type FieldKey } from "./engine/register";
 import { companySchema, profileSchema, type FirmendatenData } from "./engine/schema";
@@ -162,27 +163,29 @@ function eachText(value: unknown, key: string, visit: (key: string, text: string
 	else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) eachText(v, k, visit);
 }
 
+/** Alle Texte in den Feldern, die die KI ändern darf, mit Ort (etwa modules.faq.items) */
+function eachAiText(data: FirmendatenData, visit: (at: string, text: string) => void): void {
+	for (const key of AI_FIELDS) visit(`company.${key}`, data.company[key] ?? "");
+	for (const key of MODULE_KEYS) for (const f of AI_MODULE_FIELDS[key]) eachText((data.modules[key] as Group)[f], f, (_, text) => visit(`modules.${key}.${f}`, text));
+}
+
 /**
- * IBANs in den Feldern, die die KI ändern darf, mit dem Ort des ersten Fundes. Ist eine IBAN über mehrere Felder eines
- * Bereichs verteilt, steht dort nur der Bereich: gelesen am Stück, ohne Gruppennamen und je Spalte (alle Antworten …).
+ * Bankverbindungen in den Feldern, die die KI ändern darf, mit dem Ort des ersten Fundes. Ist eine über mehrere Felder
+ * eines Bereichs verteilt, steht dort nur der Bereich: gelesen am Stück, ohne Gruppennamen und je Spalte (alle Antworten …).
  */
 function ibansOf(data: FirmendatenData): Map<string, string> {
 	const found = new Map<string, string>();
 	const add = (at: string, text: string) => {
 		for (const iban of ibansIn(text)) if (!found.has(iban)) found.set(iban, at);
 	};
-	for (const key of AI_FIELDS) {
-		const value = data.company[key] ?? "";
-		add(`company.${key}`, value);
-		add(`company.${key}`, decoded(value));
-	}
+	eachAiText(data, (at, text) => {
+		for (const t of new Set([text, decoded(text)])) add(at, t);
+	});
 	for (const key of MODULE_KEYS) {
 		const parts = new Map<string, string>();
-		const append = (part: string, text: string) => parts.set(part, (parts.get(part) ?? "") + text);
+		const append = (part: string, text: string) => parts.set(part, `${parts.get(part) ?? ""}${text} `);
 		for (const f of AI_MODULE_FIELDS[key]) {
 			eachText((data.modules[key] as Group)[f], f, (name, text) => {
-				add(`modules.${key}.${f}`, text);
-				add(`modules.${key}.${f}`, decoded(text));
 				if (!VISIBLE.has(name)) return;
 				append("*", text);
 				if (name !== "group") append("ohne group", text);
@@ -194,6 +197,24 @@ function ibansOf(data: FirmendatenData): Map<string, string> {
 	return found;
 }
 
+/**
+ * Zeichen für die Schreibrichtung, die `after` zusätzlich enthält, je Ort eine Meldung (Wortlaut wie in emdash-smtp).
+ * Gezählt wird je Zeichen: Was schon dastand, darf bleiben, ein weiteres kommt nicht dazu.
+ */
+function newDirectionMarks(before: FirmendatenData, after: FirmendatenData): Map<string, string> {
+	const known = new Map<string, number>();
+	eachAiText(before, (_, text) => directionMarksIn(text).forEach((mark) => known.set(mark, (known.get(mark) ?? 0) + 1)));
+	const added = new Map<string, Set<string>>();
+	eachAiText(after, (at, text) => {
+		for (const mark of directionMarksIn(text)) {
+			const left = known.get(mark) ?? 0;
+			if (left) known.set(mark, left - 1);
+			else added.set(at, (added.get(at) ?? new Set()).add(`Das unsichtbare Zeichen ${mark} ist nicht erlaubt. Es ändert die Schreibrichtung.`));
+		}
+	});
+	return new Map([...added].map(([at, messages]) => [at, [...messages].join(" ")]));
+}
+
 function labelled(at: string, reason: string): LockedField {
 	const [area, name, f] = at.split(".") as [string, string, string | undefined];
 	if (area === "company") return { field: at, label: field(name)!.label, link: firmendatenAdminLink({ field: name as FieldKey }), reason };
@@ -203,7 +224,8 @@ function labelled(at: string, reason: string): LockedField {
 
 /**
  * Offene Felder, aber nicht mit jedem Wert: Links führen auf die eigene Website, Karten und Profile nur über https, und
- * keine IBAN kommt neu in einen Text. Verglichen wird der bereinigte neue Stand; was schon da war, zählt nicht.
+ * weder eine Bankverbindung noch ein Zeichen für die Schreibrichtung kommt neu in einen Text. Verglichen wird der
+ * bereinigte neue Stand; was schon da war, zählt nicht.
  */
 export function lockedValues(before: FirmendatenData, after: FirmendatenData, siteUrl: string): LockedField[] {
 	const out: LockedField[] = [];
@@ -220,6 +242,7 @@ export function lockedValues(before: FirmendatenData, after: FirmendatenData, si
 	const profiles = new Set(before.modules.social.items.map((i) => i.url));
 	if (after.modules.social.items.some((i) => !profiles.has(i.url) && !isHttps(i.url))) out.push(labelled("modules.social.items", HTTPS_TARGET));
 
+	for (const [at, message] of newDirectionMarks(before, after)) out.push(labelled(at, message));
 	const known = ibansOf(before);
 	const places = new Set([...ibansOf(after)].filter(([iban]) => !known.has(iban)).map(([, at]) => at));
 	for (const at of places) out.push(labelled(at, NO_IBAN));
@@ -233,7 +256,7 @@ export function lockedAnswer(locked: LockedField[], url: (path: string) => strin
 	return {
 		ok: false,
 		error: "LOCKED",
-		message: `Das ändert nur ein Mensch im Admin unter Firmendaten: ${items.map((l) => l.label).join(", ")}. ${reasons.map((x) => `${x} `).join("")}Gespeichert wurde nichts, auch nicht der Rest des Aufrufs.`,
+		message: `Das ändert nur ein Mensch im Admin unter Firmendaten: ${[...new Set(items.map((l) => l.label))].join(", ")}. ${reasons.map((x) => `${x} `).join("")}Gespeichert wurde nichts, auch nicht der Rest des Aufrufs.`,
 		fields: items,
 		link: items.length === 1 ? items[0]!.link : url(ADMIN_PATH),
 	} as const;

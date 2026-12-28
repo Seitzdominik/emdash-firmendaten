@@ -18,7 +18,7 @@ Das ist der EmDash-Port des WordPress-Plugins „Unternehmensdaten“. Die Schl�
 ## Einbau
 
 ```bash
-npm install github:Seitzdominik/emdash-firmendaten#v0.4.4
+npm install github:Seitzdominik/emdash-firmendaten#v0.4.5
 ```
 
 ```js
@@ -36,7 +36,7 @@ Vorlagen, Admin, MCP, Zugriff aus anderen Plugins und der Umstieg vom Baustein �
 
 Die KI liest alle Angaben. Ändern darf sie nur Telefon, Fax, Links, Öffnungszeiten, Preise, Social, FAQ und Infobanner,
 und diese Änderungen sind sofort auf der Website. Kontaktformular, Website und Infobanner verlinkt sie nur auf die eigene
-Website, in Texte schreibt sie keine IBAN. Alles andere ändert nur ein Mensch im Admin, auch wenn das Token einem
+Website, in Texte schreibt sie keine Bankverbindung. Alles andere ändert nur ein Mensch im Admin, auch wenn das Token einem
 Admin-Konto gehört. Die Liste steht in `src/ai.ts`, neue Felder sind von selbst gesperrt.
 
 **Nach dem Update auf 0.4.2 ist der KI-Zugriff aus,** bis ihn jemand unter *Plugins › Firmendaten* neu bestätigt.

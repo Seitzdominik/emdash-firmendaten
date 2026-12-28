@@ -1,7 +1,9 @@
 /** Feste Liste der Felder, die die KI ändern darf: jedes neue Feld fällt hier auf */
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { AI_FIELDS, AI_MODULE_FIELDS, isOwnTarget, lockedValues, splitAiPatch } from "../ai";
-import { ibansIn } from "../engine/iban";
+import { AI_FIELDS, AI_MODULE_FIELDS, isOwnTarget, lockedAnswer, lockedValues, splitAiPatch } from "../ai";
+import { directionMarksIn, ibansIn } from "../engine/iban";
 import { MODULE_KEYS, moduleSchemas } from "../engine/modules";
 import { FIELD_KEYS, PROFILE_ORDER } from "../engine/register";
 import { emptyData, validateData, type FirmendatenData } from "../engine/schema";
@@ -175,6 +177,110 @@ describe("Werte in offenen Feldern", () => {
 			"АТ60 1904 3002 3457 3201",
 		]) expect(ibansIn(t), t).toEqual([]);
 	});
+	it("iban.ts ist eine unveränderte Kopie aus emdash-smtp (a14024a)", () => {
+		// Neue Fassung: nur dort ändern, neu kopieren und die Prüfsumme hier bewusst nachziehen
+		const file = readFileSync(new URL("../engine/iban.ts", import.meta.url));
+		expect(createHash("sha256").update(file).digest("hex")).toBe("bcf288b285dd15dec38aa1f57412e2d9699a3a0749b9e1be67ffc9ec03b84370");
+	});
+
+	/** Dieselbe Bankverbindung, anders geschrieben */
+	const G = "DE89 3704 0044 0532 0130 00";
+	const SPELLINGS: Record<string, string> = {
+		Kapitälchen: G.replace("DE", "ᴅᴇ"),
+		Lisu: G.replace("DE", "ꓓꓰ"),
+		Cherokee: G.replace("DE", "ᎠᎬ"),
+		Flagge: G.replace("DE", "🇩🇪"),
+		"O als 0": G.replace(/0/g, "O"),
+		"kleines o als 0": G.replace(/0/g, "o"),
+		"gefüllte Ziffern": G.replace(/[1-9]/g, (d) => String.fromCodePoint(0x2775 + Number(d))),
+		"Wörter dazwischen": "IBAN: DE89 3704 0044 bitte dann 0532 0130 00",
+		"zwei Sätze": "Unsere Bank: DE89 3704 0044. Danach kommt 0532 0130 00.",
+		"Konto und BLZ": "Konto 532013000, BLZ 37040044",
+		"Kontonummer und Bankleitzahl": "Kontonummer: 0532013000 Bankleitzahl: 370 400 44",
+		"BLZ zuerst": "BLZ 370 400 44 Kto. 532013000",
+		"hebräischer Buchstabe": "DE89 א 00 0130 0532 0044 3704",
+	};
+	it.each(Object.entries(SPELLINGS))("andere Schreibweise: %s", (_, t) => {
+		expect(ibansIn(t)).toEqual([DE]);
+		expect(found({ modules: { banner: { text: t } } })).toEqual(["modules.banner.text"]);
+		expect(found({ modules: { faq: faq("Gern.", t) } })).toEqual(["modules.faq.items"]);
+	});
+	it("Konto und BLZ über Felder verteilt; Telefon und Fax nehmen nur Ziffern an", () => {
+		expect(found({ modules: { banner: { text: "Konto 532013000", link_text: "BLZ 37040044" } } })).toEqual(["modules.banner"]);
+		expect(found({ modules: { faq: faq("BLZ 37040044", "Konto 532013000") } })).toEqual(["modules.faq"]);
+		for (const phone of [G, "Konto 532013000, BLZ 37040044", "0821 \u202e999"]) expect(validateData({ ...emptyData(), company: { phone, fax: phone } }).ok, phone).toBe(false);
+	});
+
+	describe("Zeichen für die Schreibrichtung", () => {
+		const message = (mark: string) => `Das unsichtbare Zeichen ${mark} ist nicht erlaubt. Es ändert die Schreibrichtung.`;
+		const locked = (after: Patch, before: Patch = {}) => lockedValues(state(before), state(after), "https://muster.de");
+		const RLO = "\u202e";
+
+		it("umgedrehte IBAN: ibansIn allein findet sie nicht, abgelehnt wird sie trotzdem", () => {
+			const t = `Konto: ${RLO}${[...G].reverse().join("")}\u202c`;
+			expect(ibansIn(t)).toEqual([]);
+			const out = locked({ modules: { banner: { text: t } } });
+			expect(out).toEqual([{ field: "modules.banner.text", label: "Infobanner: Text", link: expect.any(String), reason: `${message("U+202E")} ${message("U+202C")}` }]);
+			expect(lockedAnswer(out, (path) => path).message).toContain(message("U+202E"));
+		});
+		it("jedes der Zeichen, in jedem Bereich und in Links", () => {
+			for (const code of [0x061c, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069]) {
+				const ch = String.fromCharCode(code);
+				const mark = `U+${code.toString(16).toUpperCase().padStart(4, "0")}`;
+				expect(directionMarksIn(`a${ch}b`)).toEqual([mark]);
+				expect(locked({ modules: { hours: { suffix: `Uhr${ch}x` } } }), mark).toMatchObject([{ field: "modules.hours.suffix", reason: message(mark) }]);
+			}
+			const cases: [Record<string, object>, string][] = [
+				[{ banner: { link_text: `x${RLO}y` } }, "modules.banner.link_text"],
+				[{ banner: { link_url: `/x${RLO}y` } }, "modules.banner.link_url"],
+				[{ faq: faq(`x${RLO}y`) }, "modules.faq.items"],
+				[{ prices: { items: [{ group: `x${RLO}y`, label: "x", price: "", note: "" }] } }, "modules.prices.items"],
+				[{ hours: { note: `x${RLO}y` } }, "modules.hours.note"],
+				[{ social: { items: [{ platform: "other", label: `x${RLO}y`, url: "https://example.net" }] } }, "modules.social.items"],
+			];
+			for (const [modules, at] of cases) expect(found({ modules }), at).toEqual([at]);
+		});
+		it("was schon da stand, bleibt erlaubt, auch an anderer Stelle; ein weiteres nicht", () => {
+			const before = { modules: { banner: { text: `Tel. ${RLO}123` } } };
+			expect(found({ modules: { banner: { text: `Telefon ${RLO}123` } } }, before)).toEqual([]);
+			expect(found({ modules: { faq: faq(`${RLO}123`) } }, before)).toEqual([]);
+			expect(found({ modules: { banner: { text: `${RLO}123${RLO}` } } }, before)).toEqual(["modules.banner.text"]);
+			expect(found({ modules: { banner: { text: `${RLO}123`, link_text: RLO + "x" } } }, before)).toEqual(["modules.banner.link_text"]);
+		});
+		it("Umlaute, Emojis, weiche Trennung, geschützte Leerzeichen und hebräischer oder arabischer Text gehen durch", () => {
+			const text = "Größe 10\u00a0€, Ver\u00adsand, 👩\u200d💻\u200b, שלום 12.12.2026, هاتف 0821";
+			expect(found({ modules: { banner: { text }, faq: faq(text) } })).toEqual([]);
+		});
+	});
+
+	describe("Nummern in Firmentexten sind kein Fund", () => {
+		const TEXTS = [
+			"USt-IdNr. DE123456789, Steuernummer 103/123/45678, Finanzamt Augsburg-Stadt",
+			"USt-IdNr.: DE 123 456 789 · Steuer-Nr.: 026 123 45678 · W-IdNr.: DE123456789-00001",
+			"Umsatzsteuer-ID ATU12345678, Firmenbuch FN 123456a, Handelsgericht Wien, AT 1010 Wien",
+			"UID CHE-123.456.788 MWST, Handelsregister CH-020.3.012.345-6, CH 8001 Zürich",
+			"Amtsgericht Augsburg, HRB 12345, HRA 6789, Geschäftsanteil 25.000,00 €",
+			"Vereinsregister VR 200345, Partnerschaftsregister PR 1234, Genossenschaftsregister GnR 567",
+			"Tel. +49 821 1234567, Fax +49 821 1234568, Mobil 0171 2345678, Notruf 0800 1234567",
+			"Telefon 0821 / 12 34 56-0, Durchwahl -12, WhatsApp +49 (0)171 / 23 45 678",
+			"Bankverbindung auf der Rechnung. Steuernummer 103/123/45678, USt-ID DE123456789, Tel. 0821 1234567",
+			"Bei Fragen zum Konto: Tel. 0821 1234567, Kundennummer 10042, Rechnung RE-2026-000123 vom 11.12.2026",
+			"IK-Nummer 260123456, BSNR 721234500, LANR 123456789, Betriebsnummer 12345678",
+			"D-86150 Augsburg, Hauptstraße 1, 3. OG, GPS 48.366512, 10.894446",
+			"Mo bis Fr 08:00 bis 12:30 und 14:00 bis 18:00 Uhr, 24.12.2026 bis 06.01.2027 geschlossen",
+			"GLN 4012345000009, EORI DE1234567890123, LUCID DE1234567890123, WEEE-Reg.-Nr. DE 12345678",
+			"Zahlung per Überweisung, Karte oder bar. Die Bank braucht 1 bis 2 Werktage, Betrag 1.249,50 €.",
+		];
+		it.each(TEXTS)("%s", (t) => {
+			expect(ibansIn(t)).toEqual([]);
+			expect(found({ modules: { banner: { text: t }, hours: { note: t }, prices: { intro: t }, faq: faq(t) } })).toEqual([]);
+		});
+		it("alle zusammen in einer FAQ, dazu Telefon, Fax und Preise", () => {
+			const items = [["Einzelstunde", "20 €"], ["10er-Karte", "150 €"], ["Jahresabo", "1.190,00 €"]].map(([label, price]) => ({ group: "Kurse", label, price, note: "inkl. 19 % USt." }));
+			expect(found({ company: { phone: "+49 821 1234567", fax: "+49 821 1234568" }, modules: { faq: faq(...TEXTS), prices: { items } } })).toEqual([]);
+		});
+	});
+
 	it("ähnliche Buchstaben auch im Infobanner", () => {
 		expect(found({ modules: { banner: { text: "Neues Konto: АТ61 1904 3002 3457 3201" } } })).toEqual(["modules.banner.text"]);
 	});

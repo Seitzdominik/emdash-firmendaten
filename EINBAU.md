@@ -11,10 +11,10 @@ Lockfile mit 1.5 oder 1.6 bleibt dabei und löst eine Peer-Warnung aus. Deshalb 
 ## 1. Paket installieren
 
 ```bash
-npm install github:Seitzdominik/emdash-firmendaten#v0.4.4
+npm install github:Seitzdominik/emdash-firmendaten#v0.4.5
 ```
 
-In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.4.4"`.
+In der `package.json` steht danach `"emdash-firmendaten": "github:Seitzdominik/emdash-firmendaten#v0.4.5"`.
 `package.json` und `package-lock.json` committen, Cloudflare baut mit genau diesem Stand.
 
 Das Paket enthält TypeScript-Quelltext ohne Build-Schritt (wie `@emdash-cms/plugin-forms`). Vorausgesetzt
@@ -132,7 +132,8 @@ Admin), `__check` (Pflichtangaben und Rechtsseiten) und `__placeholders`.
 
 `__update` ändert nur Telefon, Fax, Links, Öffnungszeiten, Preise, Social, FAQ und Infobanner. Anschrift, E-Mail,
 Bankverbindung, Steuer und alles Übrige ändert nur ein Mensch im Admin. Kontaktformular, Website und Infobanner führen
-nur auf die eigene Website, Texte enthalten keine IBAN. Passt etwas nicht dazu, wird der ganze Aufruf abgelehnt.
+nur auf die eigene Website. Texte enthalten keine Bankverbindung (IBAN oder Kontonummer mit BLZ) und keine unsichtbaren
+Zeichen, die die Schreibrichtung ändern. Passt etwas nicht dazu, wird der ganze Aufruf abgelehnt.
 Änderungen über die KI stehen mit Feldnamen und Zeitpunkt im Log des Workers.
 
 Die eigene Website ist die Adresse, die in EmDash unter *Einstellungen* steht.
@@ -291,12 +292,16 @@ du ihn nutzt. Eigene Skripte mit Token erreichen nur die Routen hinter den Werkz
 Auf 0.4.4: nichts zu tun. Steht im Projekt `import "emdash/ui"` nur vor einem Import aus `emdash-firmendaten`, damit die
 Bausteine erscheinen, kann die Zeile weg.
 
+Auf 0.4.5: nichts zu tun, ein bestätigter KI-Zugriff bleibt an.
+
 ## Entwicklung
 
 - `src/admin/ui` ist eine Kopie der gemeinsamen Admin-Bausteine aus `emdash-smtp` und wird hier nicht geändert.
   Aktualisieren: Dateien neu kopieren, Kopfzeile mit Commit anpassen, Prüfsummen in
   `src/admin/__tests__/ui-copy.test.ts` erneuern.
 - Im Paket: `npm install`, `npm test` (Vitest), `npm run typecheck`, `npm run berufe:check`.
+- `src/engine/iban.ts` ist eine unveränderte Kopie aus `emdash-smtp` (`src/templates/iban.ts`) und wird nur dort gepflegt.
+  Neue Fassung kopieren und die Prüfsumme in `src/__tests__/ki-felder.test.ts` erneuern.
 - `src/astro/block-components.ts` ist die Liste der Bausteine für EmDash. Weder sie noch eine Komponente darin darf
   `emdash/ui` laden, sonst hängt die Ausgabe wieder an der Ladereihenfolge (Test `ladereihenfolge.astro.test.ts`).
 - Im Testprojekt per Pfad einbinden: `.npmrc` mit `install-links=true` und

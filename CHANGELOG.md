@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.5 (2026-12-28)
+
+- KI-Zugriff: Die Prüfung auf Bankverbindungen in Texten ist genauer. Sie erkennt mehr Schreibweisen einer IBAN und auch
+  Kontonummern mit Bankleitzahl. USt-ID, Steuernummer, Handelsregister und Telefonnummern lösen nichts aus.
+- Unsichtbare Zeichen, die die Schreibrichtung ändern, schreibt die KI nicht neu in Texte. Die Absage nennt das Zeichen.
+  Was schon im Text steht, bleibt erlaubt.
+- Im Admin ändert sich nichts. Die Beschreibungen der Werkzeuge sind unverändert, ein bestätigter KI-Zugriff bleibt beim
+  Update von 0.4.2 oder neuer an.
+
 ## 0.4.4 (2026-12-27)
 
 - Bausteine erscheinen unabhängig davon, was die Website zuerst lädt. Lud eine Datei `emdash-firmendaten/astro` vor

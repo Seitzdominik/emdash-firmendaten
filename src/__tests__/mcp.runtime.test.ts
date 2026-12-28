@@ -134,6 +134,9 @@ const GROUPS: Record<string, object> = {
 	"Eigener Text zur Umsatzsteuer": { modules: { prices: { footnote: "Ohne Umsatzsteuer" } } },
 	"IBAN im Infobanner": { modules: { banner: { text: `Unser Konto: ${OTHER_IBAN}` } } },
 	"IBAN in einer Antwort": { modules: { faq: { items: [{ group: "", question: "Konto?", answer: OTHER_IBAN.replaceAll(" ", "\u00a0") }] } } },
+	"Konto und BLZ im Infobanner": { modules: { banner: { text: "Konto 532013000, BLZ 37040044" } } },
+	"IBAN aus ähnlichen Zeichen": { modules: { prices: { intro: "ᎠᎬ89 37O4 OO44 O532 O13O OO" } } },
+	"umgedrehte IBAN im Infobanner": { modules: { banner: { text: `Konto: \u202e${[...OTHER_IBAN].reverse().join("")}\u202c` } } },
 	"Banner nach außen": { modules: { banner: { link_url: "https://example.net/" } } },
 	"Kontaktformular nach außen": { company: { contact_form_url: "https://example.net/" } },
 	"Website nach außen": { company: { website: "https://example.net/" } },
@@ -162,6 +165,12 @@ describe("Werkzeug update", () => {
 		expect(JSON.stringify(res)).not.toContain("AT61");
 		expect(await options()).toEqual(before);
 		expect((await publicSeller()).bank.iban).toBe(IBAN);
+	});
+	it("Zeichen für die Schreibrichtung: Die Absage nennt das Zeichen, wiederholt den Text aber nicht", async () => {
+		const res = await tool("chef", "update", { modules: { banner: { text: "Neu \u202e10 23" } }, revision });
+		expect(res.fields).toMatchObject([{ field: "modules.banner.text", reason: "Das unsichtbare Zeichen U+202E ist nicht erlaubt. Es ändert die Schreibrichtung." }]);
+		expect(res.message).toContain("U+202E");
+		expect(JSON.stringify(res)).not.toContain("\u202e");
 	});
 	it("der Link führt zum Feld", async () => {
 		expect((await tool("chef", "update", { company: { bank_iban: OTHER_IBAN }, revision })).link).toMatch(/\/_emdash\/admin\/plugins\/firmendaten#feld=bank_iban$/);
